@@ -127,7 +127,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Barra superior y cabecera ---------- */
 .topbar { background: #1c1917; color: #f3ede6; text-align: center; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; padding: .65em 16px; }
-.topbar p { margin: 0; }
+.topbar { padding: 0 !important; }
+.topbar-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.topbar p { margin: 0; text-align: center; padding: .55em 0; }
+/* Selector de idioma */
+.lang-switch { justify-self: end; display: inline-flex; align-items: center; }
+.lang-switch button { min-width: var(--tap); min-height: var(--tap); padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-size: .8rem; letter-spacing: .14em; cursor: pointer; opacity: .62; transition: opacity .2s; }
+.lang-switch button + button { border-left: 1px solid currentColor; border-left-color: color-mix(in srgb, currentColor 35%, transparent); }
+.lang-switch button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.lang-switch button:active { opacity: .8; }
+.lang-footer { color: var(--ink); }
 /* Cabecera grande de marca */
 .masthead { position: relative; z-index: 40; background: var(--page); }
 .mast-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: clamp(18px, 3vw, 30px) 0 clamp(14px, 2vw, 22px); }
@@ -580,6 +589,9 @@ input.initials { text-transform: uppercase; letter-spacing: .5em; font-size: 1.5
   :root { --tabbar-h: calc(56px + env(safe-area-inset-bottom)); }
   body { padding-bottom: var(--tabbar-h); }
   .tb-extra { display: none; }
+  .topbar-inner { grid-template-columns: 1fr auto; }
+  .tb-side { display: none; }
+  .topbar p { text-align: left; font-size: .72rem; letter-spacing: .08em; }
   .mast-top { grid-template-columns: 46px 1fr 46px; padding: 14px 0 12px; }
   .mast-logo { justify-self: center; }
   .mast-logo img { height: 132px; }

@@ -68,6 +68,15 @@ Se muestran con el sistema oficial de inserción de Instagram (hasta 9). Si hay 
 
 Mientras no haya feed conectado, la sección muestra piezas del catálogo que llevan a su ficha y al perfil de Instagram (sin cifras de «me gusta» ni textos inventados).
 
+## Idiomas (español / inglés)
+
+- La web se muestra en **inglés** si el navegador del visitante está en inglés y en **español** en cualquier otro caso. El selector **ES / EN** (barra superior y pie) permite cambiarlo y la elección se recuerda.
+- Todas las traducciones están en `public/js/i18n.js`:
+  - `ui`: textos de la interfaz. La clave es el texto en español y el valor, su traducción. Los huecos como `{pct}` o `{name}` se rellenan solos.
+  - `data.en`: catálogo en inglés (productos, colecciones, líneas, telas, charms, hilos y estilos de letra).
+- Si añades un producto o un texto nuevo y no lo traduces, se mostrará en español: nunca quedará en blanco.
+- Los **emails de encargo y de contacto llegan siempre en español**, con una línea «Idioma de la web» que indica si la clienta usó la versión inglesa.
+
 ## Configuración (`public/js/config.js`)
 
 | Opción | Para qué sirve |
@@ -108,6 +117,7 @@ public/                      Todo lo que se publica
   index.html                 Página principal y estructura común
   _headers                   Cabeceras y caché de Cloudflare
   css/styles.css             Estilos
+  js/i18n.js                 Traducciones al inglés (interfaz y catálogo)
   js/config.js               Configuración (email, Instagram, precios, descuentos)
   js/data.js                 Catálogo: telas, colecciones, productos, charms
   js/illustrations.js        Ilustraciones SVG de los productos (telas, bordado, charms)
