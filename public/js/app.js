@@ -869,16 +869,13 @@
   }
 
   /* ===================== INSTAGRAM ===================== */
+  /* Publicaciones de muestra (productos del catálogo) mientras no haya feed real conectado */
   const demoPosts = [
-    { pid: 'bloom-saco', fab: 'liberty-floral', emb: null, caption: 'Saco de capazo Baby Bloom en floral Liberty Quedan los últimos metros de esta tela.', likes: 248 },
-    { pid: 'essential-neceser-carro', fab: 'vichy-rosa', emb: { text: 'MLG', font: 'serif', thread: 'blanco' }, caption: 'El neceser Essential con iniciales bordadas a mano. ¿Lo reconocéis en el carro?', likes: 192 },
-    { pid: 'toalla-cloud', fab: 'seersucker-celeste', emb: { text: 'H', font: 'script', thread: 'azul' }, caption: 'Toalla Baby Cloud con capucha, recién salida del taller.', likes: 171 },
-    { pid: 'cruz-grande', fab: 'lino-natural', emb: { text: 'A', font: 'script', thread: 'dorado' }, caption: 'Cruces para bautizo: un recuerdo para toda la vida', likes: 305 },
-    { pid: 'babita-bloom', fab: 'cerezas', emb: null, caption: 'Babitas cacahuete de cerezas ¡Nuestra tela más pedida!', likes: 287 },
-    { pid: 'dream-bolso', fab: 'vichy-salvia', emb: { text: 'NR', font: 'round', thread: 'blanco' }, caption: 'Bolso Baby Dream con bolsillos exteriores. Todo a mano en el paseo.', likes: 164 },
-    { pid: 'nombre-bebe', fab: 'muselina-rosa', emb: { text: 'Martina', font: 'script', thread: 'blanco' }, caption: 'Bienvenida, Martina Nombres bordados en bastidor.', likes: 356 },
-    { pid: 'porta-anillos', fab: 'lino-natural', emb: { text: 'C&J', font: 'serif', thread: 'dorado' }, caption: 'Porta anillos para la boda de C & J', likes: 223 },
-  ];
+    ['bloom-saco', 'liberty-floral', null], ['essential-neceser-carro', 'vichy-rosa', { text: 'MLG', font: 'serif', thread: 'blanco' }],
+    ['toalla-cloud', 'seersucker-celeste', { text: 'H', font: 'script', thread: 'azul' }], ['cruz-grande', 'lino-natural', { text: 'A', font: 'script', thread: 'dorado' }],
+    ['babita-bloom', 'cerezas', null], ['dream-bolso', 'vichy-salvia', { text: 'NR', font: 'round', thread: 'blanco' }],
+    ['nombre-bebe', 'muselina-rosa', { text: 'Lucía', font: 'script', thread: 'blanco' }], ['porta-anillos', 'lino-natural', { text: 'C&J', font: 'serif', thread: 'dorado' }],
+  ].map(([pid, fab, emb]) => ({ pid, fab, emb, demo: true, caption: `${product(pid).name}. ${product(pid).description}` }));
   let igPosts = [];
   async function loadInstagram(grid) {
     if (!grid) return;
@@ -888,13 +885,17 @@
         const r = await fetch(CFG.instagram.feedUrl);
         const j = await r.json();
         const list = Array.isArray(j) ? j : j.posts || j.data || [];
-        igPosts = list.slice(0, 8).map((x) => ({ img: x.mediaUrl || x.media_url || x.thumbnailUrl || x.thumbnail_url, link: x.permalink, caption: x.caption || '', likes: x.likeCount || x.like_count }));
+        igPosts = list.slice(0, 8).map((x) => {
+          const video = /video/i.test(x.mediaType || x.media_type || '');
+          const img = video ? (x.thumbnailUrl || x.thumbnail_url) : ((x.sizes && x.sizes.medium && x.sizes.medium.mediaUrl) || x.mediaUrl || x.media_url);
+          return { img, link: x.permalink, caption: x.prunedCaption || x.caption || '' };
+        }).filter((x) => x.img);
       } catch (e) { igPosts = []; }
     }
     if (!igPosts.length) igPosts = demoPosts.map((d) => ({ ...d, link: `https://instagram.com/${CFG.instagram.user}` }));
     grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile reveal" data-i="${i}" aria-label="Ver publicación: ${esc(post.caption.slice(0, 60))}">
         <span class="ig-media">${igMedia(post)}</span>
-        <span class="ig-over">${icon('heart')} ${post.likes ?? ''}</span>
+        <span class="ig-over">${icon('instagram')} ${post.demo ? 'Ver pieza' : 'Ver'}</span>
       </button>`).join('');
     observeReveal();
     grid.addEventListener('click', (e) => { const t = e.target.closest('.ig-tile'); if (t) openIg(+t.dataset.i); });
@@ -904,30 +905,23 @@
     const p = product(post.pid);
     return Art.scene([{ product: p, cfg: { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb }, x: 250, y: 255, w: 380 }], { studio: true, tone: 'sand', w: 500, h: 500, label: post.caption });
   }
-  const liked = new Set();
   function openIg(i) {
     const post = igPosts[i];
     const n = igPosts.length;
+    const profile = `https://instagram.com/${encodeURIComponent(CFG.instagram.user)}`;
     openModal(`<div class="ig-modal">
         <div class="ig-modal-media">${igMedia(post)}</div>
         <div class="ig-modal-body">
           <p class="ig-user"><span class="ig-avatar" aria-hidden="true">D</span> <strong id="modal-title">@${esc(CFG.instagram.user)}</strong></p>
           <p>${esc(post.caption)}</p>
           <div class="ig-actions">
-            <button type="button" class="ig-like ${liked.has(i) ? 'on' : ''}" aria-pressed="${liked.has(i)}">${icon('heart')} <span>${(post.likes || 0) + (liked.has(i) ? 1 : 0)}</span></button>
-            <a href="${esc(post.link)}" target="_blank" rel="noopener" class="link">${icon('instagram')} Ver en Instagram</a>
+            ${post.pid
+              ? `<a class="btn btn-sm" href="#/producto/${post.pid}" data-close>Personalizar este producto</a><a class="link" href="${profile}" target="_blank" rel="noopener">${icon('instagram')} Ver perfil en Instagram</a>`
+              : `<a class="btn btn-sm" href="${esc(post.link || profile)}" target="_blank" rel="noopener">${icon('instagram')} Ver en Instagram</a>`}
           </div>
-          ${post.pid ? `<a class="btn btn-sm" href="#/producto/${post.pid}" data-close>Personalizar este producto</a>` : ''}
           <div class="ig-nav"><button type="button" class="btn btn-ghost btn-sm" data-ig="${(i - 1 + n) % n}" aria-label="Publicación anterior">Anterior</button><button type="button" class="btn btn-ghost btn-sm" data-ig="${(i + 1) % n}" aria-label="Publicación siguiente">Siguiente</button></div>
         </div></div>`, 'modal-wide');
     const m = $('#modal-content');
-    $('.ig-like', m).addEventListener('click', (e) => {
-      liked.has(i) ? liked.delete(i) : liked.add(i);
-      const b = e.currentTarget;
-      b.classList.toggle('on', liked.has(i));
-      b.setAttribute('aria-pressed', liked.has(i));
-      $('span', b).textContent = (post.likes || 0) + (liked.has(i) ? 1 : 0);
-    });
     $$('[data-ig]', m).forEach((b) => b.addEventListener('click', () => openIg(+b.dataset.ig)));
   }
 

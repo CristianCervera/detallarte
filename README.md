@@ -50,6 +50,16 @@ A partir de ahí, cada `push` a `main` se publica automáticamente, y las demás
 
 El archivo `_headers` define las cabeceras de seguridad y la caché que aplica Cloudflare Pages.
 
+## Feed de Instagram
+
+La web enlaza a [@detallartestudio_](https://www.instagram.com/detallartestudio_/). Instagram no permite que una web lea un perfil directamente, así que para mostrar las últimas publicaciones se usa [Behold](https://behold.so), que genera un feed autorizado por la propia cuenta:
+
+1. Crea una cuenta en behold.so y conecta Instagram con la cuenta de la marca (debe ser una cuenta **profesional**: de empresa o de creador; se cambia gratis en Instagram › Configuración › Tipo de cuenta).
+2. Crea un feed de tipo **JSON** y copia su URL (del estilo `https://feeds.behold.so/XXXXXXXX`).
+3. Pégala en `instagram.feedUrl` dentro de `public/js/config.js` y sube el cambio.
+
+Mientras no haya feed conectado, la sección muestra piezas del catálogo que llevan a su ficha y al perfil de Instagram (sin cifras de «me gusta» ni textos inventados).
+
 ## Configuración (`public/js/config.js`)
 
 | Opción | Para qué sirve |

@@ -27,13 +27,14 @@ window.DETALLARTE_CONFIG = {
 
   /* ---------- Instagram ----------
    * user: nombre de usuario sin @.
-   * feedUrl: (opcional) URL JSON de un feed de Instagram (por ejemplo, Behold.so
+   * feedUrl: (opcional) URL JSON del feed de Instagram generada con Behold.so
+   * (ver README, «Feed de Instagram»). Ejemplo: 'https://feeds.behold.so/XXXXXXXX'
    * o una función propia) que devuelva una lista de publicaciones con
    * { mediaUrl | media_url, permalink, caption }. Si se deja vacío se muestra
    * un feed de muestra generado con las telas de la colección.
    */
   instagram: {
-    user: 'detallarte.handmade',
+    user: 'detallartestudio_',
     feedUrl: '',
   },
 
