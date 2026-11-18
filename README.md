@@ -23,6 +23,23 @@ python3 -m http.server 8000
 # abre http://localhost:8000
 ```
 
+## Despliegue en Cloudflare Pages
+
+La web no necesita compilación, así que se publica directamente desde GitHub:
+
+1. Entra en el panel de Cloudflare → **Workers & Pages** → **Create** → pestaña **Pages** → **Connect to Git**.
+2. Autoriza GitHub y elige el repositorio `detallarte`.
+3. Configuración de compilación:
+   - **Production branch:** `main`
+   - **Framework preset:** `None`
+   - **Build command:** *(vacío)*
+   - **Build output directory:** `/`
+4. Pulsa **Save and Deploy**. La web quedará en `https://<proyecto>.pages.dev`.
+
+A partir de ahí, cada `push` a `main` se publica automáticamente, y las demás ramas generan URLs de vista previa. Para usar un dominio propio: proyecto → **Custom domains** → **Set up a custom domain**.
+
+El archivo `_headers` define las cabeceras de seguridad y la caché que aplica Cloudflare Pages.
+
 ## Configuración (`js/config.js`)
 
 | Opción | Para qué sirve |
@@ -52,6 +69,7 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 
 ```
 index.html            Página principal y estructura común
+_headers              Cabeceras y caché para Cloudflare Pages
 css/styles.css        Estilos
 js/config.js          Configuración (email, Instagram, precios, descuentos)
 js/data.js            Catálogo: telas, colecciones, productos, charms
