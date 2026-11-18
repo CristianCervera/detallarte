@@ -555,7 +555,34 @@
    * items: [{ product, cfg, x, y, w, rot }] en coordenadas de la escena.
    * opts: { w, h, seed, props: ['spool', ...] | number, swatch: fabricId, light: true }
    */
+  /* Tonos de fondo de estudio (pared → suelo) */
+  const STUDIO = {
+    ivory: ['#f4f0ea', '#ece6de', '#e1d9ce'],
+    stone: ['#ebe8e3', '#e0dcd5', '#d3cdc4'],
+    blush: ['#f3e9e4', '#eadcd5', '#dfcdc4'],
+    sage: ['#e8ebe3', '#dde2d6', '#cfd5c6'],
+  };
+  /** Fotografía de estudio: fondo continuo, luz cenital suave, sin atrezo. */
+  function studio(items, opts) {
+    const W = opts.w || 400, H = opts.h || 500;
+    const [top, mid, bot] = STUDIO[opts.tone] || STUDIO.ivory;
+    const g = `st-${++uid}`;
+    let s = `<defs><linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".6" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
+      <radialGradient id="${g}b" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${g}c" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a1d15" stop-opacity=".22"/><stop offset="1" stop-color="#2a1d15" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#${g}a)"/><rect width="${W}" height="${H}" fill="url(#${g}b)"/>`;
+    items.forEach((it) => {
+      const w = it.w || W * .7, h = w * .8;
+      const x = (it.x ?? W / 2) - w / 2, y = (it.y ?? H / 2) - h / 2;
+      s += `<ellipse cx="${x + w / 2}" cy="${y + h * .9}" rx="${w * .42}" ry="${w * .06}" fill="url(#${g}c)"/>`;
+      s += `<g transform="rotate(${it.rot || 0} ${x + w / 2} ${y + h / 2})"><svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="0 0 400 320" overflow="visible">${renderBody(it.product, it.cfg || {})}</svg></g>`;
+    });
+    const label = escapeXml(opts.label || items.map((i) => i.product.name).join(', '));
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" preserveAspectRatio="${opts.fit || 'xMidYMid slice'}">${s}</svg>`;
+  }
+
   function scene(items, opts = {}) {
+    if (opts.studio) return studio(items, opts);
     const W = opts.w || 400, H = opts.h || 500;
     const r = rng(opts.seed || items.map((i) => i.product.id).join());
     const bg = opts.bg || SCENE_BG[Math.floor(r() * SCENE_BG.length)];
