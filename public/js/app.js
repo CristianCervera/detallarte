@@ -1018,10 +1018,18 @@
     });
     modal.addEventListener('close', () => { if (lastFocus && lastFocus.focus) lastFocus.focus(); });
     $('#year').textContent = new Date().getFullYear();
-    const header = $('.site-header');
-    const setHeaderH = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+    /* Cabecera grande al entrar; barra compacta cuando sale de la pantalla */
+    const mini = $('#mini-header'), mast = $('#masthead');
+    const setHeaderH = () => document.documentElement.style.setProperty('--header-h', mini.offsetHeight + 'px');
     setHeaderH();
-    if ('ResizeObserver' in window) new ResizeObserver(setHeaderH).observe(header);
+    if ('ResizeObserver' in window) new ResizeObserver(setHeaderH).observe(mini);
+    const showMini = (on) => {
+      mini.classList.toggle('show', on);
+      mini.toggleAttribute('inert', !on);
+      mini.setAttribute('aria-hidden', String(!on));
+    };
+    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => showMini(!en.isIntersecting), { threshold: 0 }).observe(mast);
+    else window.addEventListener('scroll', () => showMini(window.scrollY > mast.offsetHeight), { passive: true });
     $$('[data-search]').forEach((b) => b.addEventListener('click', openSearch));
     window.addEventListener('hashchange', () => router());
     updateBadge();
