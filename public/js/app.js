@@ -44,7 +44,6 @@
     sparkle: '<path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5ZM18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     arrow: '<path d="M4 12h15M14 6.5 19.5 12 14 17.5"/>',
-    arrowLeft: '<path d="M20 12H5M10 6.5 4.5 12 10 17.5"/>',
     arrowDown: '<path d="M12 4v15M6.5 14 12 19.5l5.5-5.5"/>',
     needle: '<path d="M4 20 18.5 5.5"/><ellipse cx="19.2" cy="4.8" rx="1.2" ry="2.4" transform="rotate(45 19.2 4.8)"/><path d="M19 5c3 4-6 6-3 11s-8 4-10 1"/>',
   };
@@ -138,156 +137,202 @@
   }
 
   /* ===================== COMPONENTES ===================== */
-  const pad = (n) => String(n).padStart(2, '0');
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const roman = (n) => ROMAN[n - 1] || String(n);
   const arrow = () => icon('arrow');
 
-  /** Foto real del sitio (config.photos[clave]) o, si no hay, la ilustración del producto. */
+  /** Foto real del sitio (config.photos[clave]) o, si no hay, la imagen provisional. */
   function sitePhoto(key, fallback, alt = '') {
     const src = CFG.photos && CFG.photos[key];
-    return src ? `<img class="photo" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : fallback;
+    return src ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : fallback;
   }
-  /** Foto real del producto para esa tela o ilustración sobre la tarjeta. */
-  function productImage(p, cfg) {
+  /** Foto real del producto para esa tela o bodegón provisional. */
+  function productImage(p, cfg, opts = {}) {
     const photo = p.photos && p.photos[cfg.fabrics[0]];
     if (photo && !(cfg.embroidery && cfg.embroidery.text) && !(cfg.charms && cfg.charms.length)) {
-      return `<img class="photo" src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
+      return `<img src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
     }
-    return Art.render(p, cfg);
-  }
-  const DOT_FABRICS = availableFabrics.slice(0, 4);
-  function fabricDots() {
-    const more = availableFabrics.length - DOT_FABRICS.length;
-    return `<span class="dots" aria-label="${availableFabrics.length} telas disponibles">${DOT_FABRICS.map((f) => `<i style="background:${f.tone}" title="${esc(f.name)}"></i>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</span>`;
+    const W = opts.w || 400, H = opts.h || 500;
+    return Art.scene([{ product: p, cfg, w: opts.pw || W * .84, x: W / 2, y: opts.py || H * .48, rot: opts.rot || 0 }],
+      { w: W, h: H, seed: opts.seed || p.id, swatch: opts.swatch === false ? null : cfg.fabrics[0], props: opts.props ?? 2 });
   }
   function productCard(p, i = 0) {
     const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
-    return `<a class="p-card reveal" href="#/producto/${p.id}">
-      <div class="p-media">${productImage(p, { fabrics: fab })}</div>
-      <div class="p-info"><h3>${esc(p.name)}</h3><span class="p-price">${money(p.price)}</span></div>
-      <div class="p-sub"><span>${esc(lineOf(p).name.replace('Detallarte ', ''))}</span>${fabricDots()}</div>
+    return `<a class="product-card reveal" href="#/producto/${p.id}">
+      <div class="frame ratio-45">${productImage(p, { fabrics: fab }, { seed: p.id + i })}
+        <span class="hang-tag"><small>desde</small>${money(p.price)}</span></div>
+      <div class="card-body">
+        <p class="kicker">${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
+        <h3>${esc(p.name)}</h3>
+        <p>${esc(p.short)}</p>
+        <span class="link-arrow">Personalizar ${arrow()}</span>
+      </div>
     </a>`;
   }
   function notice(extra = '') {
-    return `<div class="notice ${extra}" role="note">${icon('scissors')}<p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
+    return `<div class="notice ${extra}" role="note"><span class="notice-icon">${icon('scissors')}</span><p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
   }
-  function crumbs(list) {
-    return `<nav class="crumbs" aria-label="Migas de pan">${list.map(([label, href], i) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`) + (i < list.length - 1 ? '<span class="sep" aria-hidden="true">/</span>' : '')).join('')}</nav>`;
+  function stamp(text, cls = '') {
+    return `<div class="stamp ${cls}" aria-hidden="true">${Art.stamp(text)}</div>`;
   }
-  function statusLabel(s) {
-    return { disponible: 'Disponible', ultimos: 'Últimos metros', agotada: 'Agotada' }[s];
-  }
-  /* Pieza representativa de cada colección */
-  const COLL_PICK = { 'mum-beauty': ['beauty-cuadrado', 'muselina-rosa'], baby: ['bloom-saco', 'liberty-floral'], extras: ['babita-bloom', 'cerezas'], special: ['cruz-grande', 'lino-natural'] };
-  const collArt = (id) => sitePhoto(id, Art.render(product(COLL_PICK[id][0]), { fabrics: [COLL_PICK[id][1], 'topitos-crema'] }), collection(id).name);
-  function rowHead(title, link, label = 'Ver todo') {
-    return `<div class="row-head reveal"><h2>${title}</h2>${link ? `<a class="link-more" href="${link}">${label} ${arrow()}</a>` : ''}</div>`;
+  const scribble = `<svg viewBox="0 0 60 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M56 6C40 4 18 14 12 40"/><path d="M4 30l8 12 10-8"/></svg>`;
+
+  /* Escenas de cada colección (imágenes provisionales) */
+  const CHAPTER_SCENES = {
+    'mum-beauty': { note: 'para ti, mamá', items: [['beauty-cuadrado', 'muselina-rosa', { text: 'AM', font: 'serif', thread: 'blanco' }, 260, 300, 330, -4], ['hairgo-planchas', 'vichy-salvia', null, 250, 470, 360, 7]] },
+    baby: { note: 'sus primeros paseos', items: [['bloom-saco', 'liberty-floral', null, 270, 290, 420, -3], ['calm-neceser', 'vichy-rosa', { text: 'L', font: 'script', thread: 'blanco' }, 330, 520, 230, 9]] },
+    extras: { note: 'pequeños imprescindibles', items: [['toalla-cloud', 'seersucker-celeste', { text: 'H', font: 'script', thread: 'azul' }, 240, 290, 370, -5], ['babita-bloom', 'cerezas', null, 330, 500, 260, 8]] },
+    special: { note: 'para guardar siempre', items: [['cruz-grande', 'lino-natural', { text: 'A', font: 'script', thread: 'dorado' }, 220, 290, 340, -4], ['porta-anillos', 'muselina-rosa', { text: 'C&J', font: 'serif', thread: 'dorado' }, 330, 480, 250, 6]] },
+  };
+  function chapterScene(id) {
+    const c = CHAPTER_SCENES[id];
+    const items = c.items.map(([pid, fab, emb, x, y, w, rot]) => ({ product: product(pid), cfg: { fabrics: [fab, 'topitos-crema'], embroidery: emb }, x, y, w, rot }));
+    return sitePhoto(id, Art.scene(items, { w: 500, h: 625, seed: 'ch-' + id, swatch: c.items[0][1], props: 3 }), collection(id).name);
   }
 
   /* ===================== INICIO ===================== */
   function viewHome() {
-    const cols = DATA.collections.map((c) => `<a class="col-card reveal" href="#/coleccion/${c.id}">
-        <div class="col-art">${collArt(c.id)}</div>
-        <div class="col-meta"><strong>${esc(c.name)}</strong><span>${c.lines.filter((l) => !l.comingSoon).length} líneas</span></div>
-      </a>`).join('');
-    const picks = ['bloom-bolso', 'essential-neceser-carro', 'dream-saco', 'toalla-cloud', 'beauty-cuadrado', 'cambiador-bloom', 'funda-soul', 'babita-bloom'].map((id, i) => productCard(product(id), i * 2)).join('');
-    const fabrics = DATA.fabrics.map((f) => `<li class="fabric status-${f.status} reveal"><span class="fabric-sw">${Art.fabricCard(f.id)}</span><span class="fabric-name">${esc(f.name)}</span><span class="fabric-st">${statusLabel(f.status)}</span></li>`).join('');
+    const heroScene = Art.scene([
+      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: 310, y: 300, w: 440, rot: -3 },
+      { product: product('bloom-neceser'), cfg: { fabrics: ['liberty-floral'] }, x: 190, y: 560, w: 300, rot: 8 },
+      { product: product('babita-bloom'), cfg: { fabrics: ['cerezas'] }, x: 455, y: 600, w: 230, rot: -12 },
+    ], { w: 600, h: 750, seed: 'hero-2026', swatch: 'liberty-floral', props: 4, label: 'Bolso, neceser y babita Detallarte sobre lino' });
+
+    const chapters = DATA.collections.map((c, i) => {
+      const lines = c.lines.map((l) => `<li><a href="#/coleccion/${c.id}?s=${l.id}"><strong>${esc(l.name.replace('Detallarte ', ''))}</strong><span>${esc(l.comingSoon ? 'Próximamente' : l.desc)}</span>${arrow()}</a></li>`).join('');
+      return `<article class="chapter">
+        <div class="chapter-art reveal">
+          <a class="frame ratio-45 tape${i % 2 ? ' tape-sage' : ''}" href="#/coleccion/${c.id}" aria-label="Ver ${esc(c.name)}">${chapterScene(c.id)}</a>
+          <p class="note" aria-hidden="true">${esc(CHAPTER_SCENES[c.id].note)}</p>
+        </div>
+        <div class="chapter-copy reveal">
+          <span class="chapter-num numeral" aria-hidden="true">${roman(i + 1)}</span>
+          <h3>${esc(c.name)}</h3>
+          <p class="lead">${esc(c.intro)}</p>
+          <ul class="chapter-lines">${lines}</ul>
+          <a class="btn btn-ghost" href="#/coleccion/${c.id}">Descubrir ${esc(c.name)}</a>
+        </div>
+      </article>`;
+    }).join('');
+
+    const swatchbook = DATA.fabrics.map((f) => `<li class="swatch-card status-${f.status} reveal">
+        <span class="cloth pinked">${Art.fabricCard(f.id)}</span>
+        ${f.status === 'agotada' ? '<span class="sold-stamp">Agotada</span>' : ''}
+        <span class="sw-label"><strong>${esc(f.name)}</strong><em>${statusLabel(f.status)}</em></span>
+      </li>`).join('');
+
+    const atelier1 = sitePhoto('taller', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 250, y: 255, w: 420 }], { w: 500, h: 500, seed: 'taller-1', props: ['spool', 'sprig', 'scissors'] }), 'El taller');
+    const atelier2 = sitePhoto('telas', Art.scene([{ product: product('saquito-bloom'), cfg: { fabrics: ['vichy-salvia', 'flores-silvestres'], embroidery: { text: 'M', font: 'script', thread: 'blanco' } }, x: 250, y: 250, w: 400, rot: 4 }], { w: 500, h: 500, seed: 'taller-2', swatch: 'flores-silvestres', props: ['pins', 'buttons', 'tape'] }), 'Telas');
 
     const html = `
-    <section class="container hero-min">
-      <div class="hero-copy reveal">
-        <h1>Esenciales<br>cosidos a mano.<br><span>Para siempre.</span></h1>
-        <p class="lead">Neceseres, sacos y bolsos para bebés y mamás. Elige la tela, borda sus iniciales y crea tu pack con un ${CFG.pack.discountPercent} % de descuento.</p>
-        <div class="hero-actions">
-          <a class="btn" href="#/?s=colecciones">Ver colecciones</a>
-          <a class="btn btn-ghost" href="#/?s=como-funciona">Cómo funciona</a>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <p class="kicker">Taller de costura · Colección ${new Date().getFullYear()}</p>
+          <h1>Cosido a mano, <em>para guardarse para siempre</em></h1>
+          <p class="lead">Neceseres, sacos de capazo, bolsos y recuerdos bordados para bebés, mamás y días especiales. Elige la tela, borda sus iniciales y crea tu pack con un ${CFG.pack.discountPercent} % de descuento.</p>
+          <div class="hero-cta">
+            <a class="btn btn-lg" href="#/?s=colecciones">Ver colecciones</a>
+            <a class="link-arrow" href="#/?s=como-funciona">Cómo encargar ${arrow()}</a>
+          </div>
+          <div class="hero-meta" role="list">
+            <div role="listitem"><strong>100 %</strong><span>Cosido a mano</span></div>
+            <div role="listitem"><strong>${DATA.fabrics.filter((f) => f.status !== 'agotada').length}</strong><span>Telas de temporada</span></div>
+            <div role="listitem"><strong>−${CFG.pack.discountPercent} %</strong><span>Al crear tu pack</span></div>
+          </div>
         </div>
-      </div>
-      <div class="hero-card reveal">
-        <span class="chip-tag">Edición limitada</span>
-        ${sitePhoto('hero', Art.render(product('calm-bolso'), { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }), 'Detallarte')}
+        <div class="hero-art reveal">
+          <div class="frame ratio-45 tape">${sitePhoto('hero', heroScene, 'Productos Detallarte')}</div>
+          ${stamp('Edición limitada · Sujeta a telas · ')}
+          <p class="note" aria-hidden="true">cada pieza es única ${scribble}</p>
+        </div>
       </div>
     </section>
 
     <section class="section" id="colecciones">
       <div class="container">
-        ${rowHead('Colecciones')}
-        <div class="col-grid">${cols}</div>
+        <header class="section-head center reveal"><p class="kicker">Las colecciones</p><h2>Cuatro capítulos, <em>un mismo hilo</em></h2>
+          <p class="lead" style="margin-inline:auto">Piezas pensadas para acompañaros desde el primer paseo hasta los días que se recuerdan siempre.</p></header>
+        <div class="chapters">${chapters}</div>
       </div>
     </section>
 
-    <section class="section section-tight">
+    <section class="section section-paper" id="como-funciona">
       <div class="container">
-        <div class="row-head reveal"><h2>Novedades</h2>
-          <div class="strip-nav"><button type="button" class="round-btn" data-strip="-1" aria-label="Anteriores">${icon('arrowLeft')}</button><button type="button" class="round-btn" data-strip="1" aria-label="Siguientes">${arrow()}</button></div></div>
-      </div>
-      <div class="strip" id="strip" tabindex="0" aria-label="Novedades">${picks}</div>
-    </section>
-
-    <section class="section" id="taller">
-      <div class="container split">
-        <div class="split-card reveal">${sitePhoto('taller', Art.render(product('nombre-bebe'), { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }), 'El taller')}</div>
-        <div class="split-copy reveal">
-          <p class="eyebrow">El taller</p>
-          <h2>Hecho despacio, <span>para durar.</span></h2>
-          <p>Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y vuestras.</p>
-          <p>Cortamos, cosemos y bordamos cada pieza a mano, en tiradas cortas de telas escogidas una a una. Cuando una tela se termina, la pieza no vuelve.</p>
-          <ul class="facts">
-            <li>${icon('check')} Algodón, lino y muselina seleccionados</li>
-            <li>${icon('check')} Iniciales bordadas a mano</li>
-            <li>${icon('check')} Atención personal en cada encargo</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-card" id="como-funciona">
-      <div class="container">
-        ${rowHead('Cómo funciona')}
-        <ol class="steps">
-          <li class="reveal"><span class="step-n">01</span><h3>Elige</h3><p>Recorre las colecciones y escoge tus piezas.</p></li>
-          <li class="reveal"><span class="step-n">02</span><h3>Personaliza</h3><p>Tela, iniciales bordadas y charms, con vista previa al momento.</p></li>
-          <li class="reveal"><span class="step-n">03</span><h3>Crea tu pack</h3><p>Combina colecciones y te aplicamos un ${CFG.pack.discountPercent} % de descuento.</p></li>
-          <li class="reveal"><span class="step-n">04</span><h3>¡Lo quiero!</h3><p>Sin pagos en la web: te escribimos para confirmar telas, plazos y envío.</p></li>
+        <header class="section-head center reveal"><p class="kicker">Cómo encargar</p><h2>Del patrón <em>a tus manos</em></h2>
+          <p class="lead" style="margin-inline:auto">No hay pagos en la web: cada encargo se confirma contigo, en persona, por email.</p></header>
+        <ol class="process">
+          <li class="reveal"><span class="process-ico">${icon('heart')}<em>I</em></span><h3>Elige</h3><p>Recorre las colecciones y quédate con las piezas que te enamoren.</p></li>
+          <li class="reveal"><span class="process-ico">${icon('needle')}<em>II</em></span><h3>Personaliza</h3><p>Tela, iniciales bordadas a mano y charms. La vista previa cambia al momento.</p></li>
+          <li class="reveal"><span class="process-ico">${icon('gift')}<em>III</em></span><h3>Crea tu pack</h3><p>Combina piezas de cualquier colección y te aplicamos un ${CFG.pack.discountPercent} % de descuento.</p></li>
+          <li class="reveal"><span class="process-ico">${icon('mail')}<em>IV</em></span><h3>¡Lo quiero!</h3><p>Nos llega tu encargo y te escribimos para confirmar telas, plazos y envío.</p></li>
         </ol>
       </div>
     </section>
 
-    <section class="section" id="telas">
-      <div class="container">
-        <div class="row-head reveal"><h2>Telas de temporada</h2><p class="row-note">Pocos metros de cada tela. Cuando se agota, no vuelve.</p></div>
-        <ul class="fabric-grid">${fabrics}</ul>
+    <section class="section" id="taller">
+      <div class="container atelier">
+        <div class="atelier-art reveal" aria-hidden="true">
+          <figure class="polaroid p1 tape"><div class="ratio-1">${atelier1}</div><figcaption>el taller, una mañana cualquiera</figcaption></figure>
+          <figure class="polaroid p2 tape tape-sage"><div class="ratio-1">${atelier2}</div><figcaption>retales que se vuelven recuerdos</figcaption></figure>
+        </div>
+        <div class="letter reveal">
+          <p class="kicker">Quiénes somos</p>
+          <h2>Una aguja, un hilo <em>y mucho cariño</em></h2>
+          <p class="dropcap">Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y, sobre todo, vuestras.</p>
+          <p>Cortamos, cosemos y bordamos cada pieza a mano, una a una. Trabajamos con tiradas cortas de telas escogidas con mimo; por eso nuestras ediciones son limitadas: cuando una tela se termina, da paso a la siguiente.</p>
+          <ul class="values">
+            <li>${icon('check')} Algodón, lino y muselina seleccionados</li>
+            <li>${icon('check')} Iniciales bordadas a mano, puntada a puntada</li>
+            <li>${icon('check')} Atención personal en cada encargo</li>
+          </ul>
+          <p class="signature">Con cariño, Detallarte<small>Taller de costura artesanal</small></p>
+        </div>
       </div>
     </section>
 
-    <section class="section section-tight" id="instagram">
+    <section class="section section-paper" id="telas">
       <div class="container">
-        ${rowHead('@' + esc(CFG.instagram.user), `https://instagram.com/${encodeURIComponent(CFG.instagram.user)}`, 'Seguir')}
+        <header class="section-head reveal"><p class="kicker">El muestrario</p><h2>Telas de <em>esta temporada</em></h2>
+          <p class="lead">Trabajamos con pocos metros de cada tela. Cuando se agota, no vuelve: la disponibilidad se confirma siempre al revisar tu encargo.</p></header>
+        <ul class="swatchbook">${swatchbook}</ul>
+        ${notice('reveal')}
+      </div>
+    </section>
+
+    <section class="section" id="instagram">
+      <div class="container">
+        <header class="section-head center reveal"><p class="kicker">Desde el taller</p><h2><em>@${esc(CFG.instagram.user)}</em></h2>
+          <p class="lead" style="margin-inline:auto">Lo último que ha salido de la máquina de coser. Toca una foto para verla en grande.</p></header>
         <div class="ig-grid" id="ig-grid"><p class="muted">Cargando publicaciones…</p></div>
+        <p class="center"><a class="btn btn-ghost" href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">${icon('instagram')} Seguir en Instagram</a></p>
       </div>
     </section>
 
-    <section class="section" id="contacto">
+    <section class="section section-paper" id="contacto">
       <div class="container contact">
         <div class="reveal">
-          <h2>Hablemos.</h2>
-          <p class="lead">¿Una idea, un evento o dudas sobre una tela? Escríbenos y te responderemos personalmente.</p>
+          <p class="kicker">Contacto</p>
+          <h2>Escríbenos <em>una carta</em></h2>
+          <p class="lead">¿Una idea, un evento o dudas sobre una tela? Cuéntanoslo y te responderemos lo antes posible.</p>
           <ul class="contact-list">
-            <li>${icon('mail')}<a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
-            <li>${icon('instagram')}<a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
-            ${CFG.contact.whatsapp ? `<li>${icon('chat')}<a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
-            <li>${icon('pin')}<span>${esc(CFG.contact.location)}</span></li>
+            <li><span>${icon('mail')}</span><a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
+            <li><span>${icon('instagram')}</span><a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
+            ${CFG.contact.whatsapp ? `<li><span>${icon('chat')}</span><a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
+            <li><span>${icon('pin')}</span>${esc(CFG.contact.location)}</li>
           </ul>
         </div>
-        <form class="form form-card reveal" id="contact-form" novalidate>
-          <div class="form-row">
-            <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
-            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
-          </div>
-          <div class="field"><label for="c-msg">Mensaje</label><textarea id="c-msg" name="mensaje" rows="4" required></textarea></div>
-          <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use estos datos para responder a mi consulta.</label>
-          <button class="btn" type="submit">Enviar mensaje</button>
-          <p class="form-status" role="status" aria-live="polite"></p>
-        </form>
+        <div class="letter-paper reveal">
+          <h3>Querida Detallarte:</h3>
+          <form class="form" id="contact-form" novalidate>
+            <div class="field"><label for="c-name">Me llamo</label><input id="c-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Tu nombre"></div>
+            <div class="field"><label for="c-email">Puedes escribirme a</label><input id="c-email" name="email" type="email" required autocomplete="email" enterkeyhint="next" placeholder="tu@email.com"></div>
+            <div class="field"><label for="c-msg">Os quería contar…</label><textarea id="c-msg" name="mensaje" rows="5" required></textarea></div>
+            <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use estos datos para responder a mi consulta.</label>
+            <button class="btn" type="submit">${icon('mail')} Enviar carta</button>
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
       </div>
     </section>`;
 
@@ -297,41 +342,48 @@
         loadInstagram($('#ig-grid', root));
         $('#contact-form', root).addEventListener('submit', onContactSubmit);
         nextOnEnter($('#contact-form', root));
-        const strip = $('#strip', root);
-        $$('[data-strip]', root).forEach((b) => b.addEventListener('click', () => {
-          const card = $('.p-card', strip);
-          strip.scrollBy({ left: +b.dataset.strip * (card ? card.offsetWidth + 16 : 300) * 2, behavior: 'smooth' });
-        }));
       },
     };
+  }
+  function statusLabel(s) {
+    return { disponible: 'Disponible', ultimos: 'Últimos metros', agotada: 'Agotada' }[s];
+  }
+  function crumbs(list) {
+    return `<nav class="crumbs" aria-label="Migas de pan">${list.map(([label, href], i) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`) + (i < list.length - 1 ? '<span class="sep" aria-hidden="true">/</span>' : '')).join('')}</nav>`;
   }
 
   /* ===================== COLECCIÓN ===================== */
   function viewCollection(id) {
     const c = collection(id);
-    let idx = 0;
+    const ci = DATA.collections.indexOf(c) + 1;
+    let idx = 0, n = 0;
     const lines = c.lines.map((l) => {
+      n++;
       if (l.comingSoon) {
-        return `<section class="line reveal" id="${l.id}"><div class="line-head"><div><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p></div><span class="pill">Próximamente</span></div>
-          <div class="coming-soon">${icon('spool')}<div><strong>En preparación</strong><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, te avisamos en cuanto esté lista.</p></div><a class="btn btn-ghost btn-sm" href="#/?s=contacto">Avisadme</a></div></section>`;
+        return `<section class="line reveal" id="${l.id}"><header class="line-head"><span class="numeral" aria-hidden="true">${roman(n)}</span><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p></header>
+          <div class="coming-soon">${stamp('En el taller · Muy pronto · ')}<div><h3>Próximamente</h3><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, escríbenos y te avisamos en cuanto esté lista.</p>
+          <a class="btn btn-sm btn-ghost" href="#/?s=contacto">Avisadme</a></div></div></section>`;
       }
       const ps = DATA.products.filter((p) => p.line === l.id);
-      return `<section class="line" id="${l.id}"><div class="line-head reveal"><div><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p></div><span class="pill">${ps.length} ${ps.length === 1 ? 'pieza' : 'piezas'}</span></div>
-        <div class="p-grid">${ps.map((p) => productCard(p, idx++)).join('')}</div></section>`;
+      return `<section class="line" id="${l.id}"><header class="line-head reveal"><span class="numeral" aria-hidden="true">${roman(n)}</span><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p></header>
+        <div class="grid">${ps.map((p) => productCard(p, idx++)).join('')}</div></section>`;
     }).join('');
-    const tabs = c.lines.map((l) => `<a class="tab" href="#/coleccion/${id}?s=${l.id}">${esc(l.name.replace('Detallarte ', ''))}</a>`).join('');
-    const count = DATA.products.filter((p) => p.collection === id).length;
+    const subnav = c.lines.map((l) => `<a href="#/coleccion/${id}?s=${l.id}">${esc(l.name.replace('Detallarte ', ''))} ${icon('arrowDown')}</a>`).join('');
     return {
       title: c.name,
-      html: `<section class="container coll-hero">
+      html: `<section class="page-hero"><div class="container">
           ${crumbs([['Inicio', '#/'], [c.name]])}
-          <div class="coll-top reveal">
-            <div><h1>${esc(c.name)}<span>.</span></h1><p class="lead">${esc(c.intro)}</p></div>
-            <div class="coll-card-art">${collArt(id)}<span class="chip-tag">${count} piezas</span></div>
+          <div class="page-hero-grid">
+            <div class="reveal">
+              <p class="kicker">Capítulo ${roman(ci)}</p>
+              <h1><em>${esc(c.name)}</em></h1>
+              <p class="lead">${esc(c.intro)}</p>
+              <nav class="subnav" aria-label="Líneas de ${esc(c.name)}">${subnav}</nav>
+            </div>
+            <div class="reveal"><div class="frame ratio-54 tape">${sitePhoto(id, Art.scene(CHAPTER_SCENES[id].items.map(([pid, fab, emb, x, y, w, rot]) => ({ product: product(pid), cfg: { fabrics: [fab, 'topitos-crema'], embroidery: emb }, x: x * 1.25, y: y * .62 + 20, w: w * .95, rot })), { w: 625, h: 500, seed: 'ph-' + id, swatch: CHAPTER_SCENES[id].items[0][1], props: 3 }), c.name)}</div></div>
           </div>
-          <nav class="tabs" aria-label="Líneas de ${esc(c.name)}">${tabs}</nav>
-        </section>
-        <div class="container">${notice('reveal')}${lines}</div>`,
+        </div></section>
+        <div class="container">${notice('notice-slim reveal')}${lines}</div>`,
     };
   }
 
@@ -347,6 +399,7 @@
     const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${slot ? 'Segunda tela' : 'Tela'}">
       ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
     </div><p class="sw-name" data-sw-name="${slot}"></p>`;
+    const spool = (hex) => `<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="2" y="1" width="26" height="6" rx="2" fill="#dcc09a" stroke="#a9845a"/><rect x="2" y="33" width="26" height="6" rx="2" fill="#d2b48c" stroke="#a9845a"/><rect x="6" y="7" width="18" height="26" fill="${hex}" stroke="rgba(0,0,0,.18)"/><path d="M6 11h18M6 15h18M6 19h18M6 23h18M6 27h18" stroke="#000" stroke-opacity=".09"/><rect x="6" y="7" width="6" height="26" fill="#fff" opacity=".22"/></svg>`;
 
     const isName = p.embroidery === 'name';
     const embMax = isName ? 12 : CFG.embroidery.maxInitials;
@@ -362,7 +415,7 @@
       ${crumbs([['Inicio', '#/'], [c.name, `#/coleccion/${c.id}`], [lineOf(p).name.replace('Detallarte ', ''), `#/coleccion/${c.id}?s=${p.line}`], [p.name]])}
       <div class="pp-grid">
         <div class="pp-preview" id="pp-preview">
-          <div class="preview-stage" id="preview"></div>
+          <div class="preview-stage tape" id="preview"></div>
           <div class="preview-bar">
             <p class="preview-caption" id="preview-caption" aria-live="polite"></p>
             <span class="preview-price" id="preview-price"></span>
@@ -371,14 +424,14 @@
           <p class="preview-note">Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.</p>
         </div>
         <div class="pp-info">
-          <p class="eyebrow">${esc(lineOf(p).name)}</p>
+          <p class="kicker">${esc(lineOf(p).name)}</p>
           <h1>${esc(p.name)}</h1>
           <p class="pp-price"><span id="unit-price"></span> <small id="price-breakdown"></small></p>
           <p class="pp-desc">${esc(p.description)}</p>
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
             <details class="acc" open>
-              <summary><span class="num" aria-hidden="true">01</span><span class="acc-title"><strong>${p.fabrics === 2 ? 'Las telas' : 'La tela'}</strong><small>${p.fabrics === 2 ? 'Combina dos telas de temporada' : `${avail} telas de temporada`}</small></span></summary>
+              <summary><span class="numeral" aria-hidden="true">I</span><span class="acc-title"><strong>${p.fabrics === 2 ? 'Las telas' : 'La tela'}</strong><small>${p.fabrics === 2 ? 'Combina dos telas de temporada' : `${avail} telas de temporada`}</small></span></summary>
               <div class="acc-body">
                 ${p.fabrics === 2 ? '<p class="label">Tela principal</p>' : ''}${fabricGroup(0)}
                 ${p.fabrics === 2 ? '<p class="label">Segunda tela</p>' + fabricGroup(1) : ''}
@@ -386,7 +439,7 @@
               </div>
             </details>
             <details class="acc" ${isName ? 'open' : ''}>
-              <summary><span class="num" aria-hidden="true">02</span><span class="acc-title"><strong>${isName ? 'El nombre' : 'El bordado'}</strong><small>${isName ? 'Bordado a mano, incluido' : `Iniciales a mano · +${money(CFG.embroidery.pricePerInitial)} por letra`}</small></span></summary>
+              <summary><span class="numeral" aria-hidden="true">II</span><span class="acc-title"><strong>${isName ? 'El nombre' : 'El bordado'}</strong><small>${isName ? 'Bordado a mano, incluido' : `Iniciales a mano · +${money(CFG.embroidery.pricePerInitial)} por letra`}</small></span></summary>
               <div class="acc-body">
                 ${isName ? '' : `<label class="switch"><input type="checkbox" id="emb-on" ${st.embOn ? 'checked' : ''}><span></span> Añadir iniciales bordadas a mano</label>`}
                 <div class="emb-fields" ${st.embOn ? '' : 'hidden'}>
@@ -395,20 +448,20 @@
                   <p class="label">Estilo de letra</p>
                   <div class="chips" role="radiogroup" aria-label="Estilo de letra">${DATA.embroideryFonts.map((f) => `<button type="button" class="chip" role="radio" data-font="${f.id}" aria-checked="${st.emb.font === f.id}" style="font-family:${f.css}">${esc(f.name)}</button>`).join('')}</div>
                   <p class="label">Color del hilo</p>
-                  <div class="threads" role="radiogroup" aria-label="Color del hilo">${DATA.threadColors.map((t) => `<button type="button" class="thread" role="radio" data-thread="${t.id}" aria-checked="${st.emb.thread === t.id}" title="${esc(t.name)}"><span class="dot" style="--c:${t.hex}"></span><span class="sr-only">${esc(t.name)}</span></button>`).join('')}</div>
+                  <div class="threads" role="radiogroup" aria-label="Color del hilo">${DATA.threadColors.map((t) => `<button type="button" class="thread" role="radio" data-thread="${t.id}" aria-checked="${st.emb.thread === t.id}" title="${esc(t.name)}">${spool(t.hex)}<span class="sr-only">${esc(t.name)}</span></button>`).join('')}</div>
                 </div>
                 <p class="hint">${embPriceNote}</p>
               </div>
             </details>
             <details class="acc">
-              <summary><span class="num" aria-hidden="true">03</span><span class="acc-title"><strong>Los detalles</strong><small>Charms y accesorios para hacerlo suyo</small></span></summary>
+              <summary><span class="numeral" aria-hidden="true">III</span><span class="acc-title"><strong>Los detalles</strong><small>Charms y accesorios para hacerlo suyo</small></span></summary>
               <div class="acc-body">
                 <div class="charm-list">${DATA.charms.map((ch) => `<label class="charm-opt"><input type="checkbox" value="${ch.id}" ${st.charms.has(ch.id) ? 'checked' : ''}><span class="charm-ico">${miniCharm(ch)}</span><span>${esc(ch.name)}</span><span class="muted">+${money(ch.price)}</span></label>`).join('')}</div>
                 <p class="hint">¿Buscas otro detalle? Cuéntanoslo en las notas.</p>
               </div>
             </details>
             <details class="acc">
-              <summary><span class="num" aria-hidden="true">04</span><span class="acc-title"><strong>La ficha</strong><small>Medidas y cuidados</small></span></summary>
+              <summary><span class="numeral" aria-hidden="true">IV</span><span class="acc-title"><strong>La ficha</strong><small>Medidas y cuidados</small></span></summary>
               <div class="acc-body">
                 <div class="care-label"><h4>Detallarte · Handmade</h4>
                 <table class="spec"><tbody>${p.dims.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}
@@ -426,8 +479,8 @@
         </div>
       </div>
       <section class="related">
-        ${rowHead('Completa tu pack')}
-        <div class="p-grid">${related.map((r, i) => productCard(r, i + 2)).join('')}</div>
+        <header class="section-head reveal"><p class="kicker">Combínalo</p><h2>Completa <em>tu pack</em></h2></header>
+        <div class="grid">${related.map((r, i) => productCard(r, i + 2)).join('')}</div>
       </section>
     </div>`;
 
@@ -445,7 +498,7 @@
     function refresh(root) {
       const item = current();
       const cfg = { fabrics: item.fabrics, embroidery: item.embroidery, charms: item.charms.map((x) => byId(DATA.charms, x)) };
-      $('#preview', root).innerHTML = Art.render(p, cfg);
+      $('#preview', root).innerHTML = Art.scene([{ product: p, cfg, x: 250, y: 205, w: 400 }], { w: 500, h: 400, seed: 'pp-' + p.id, swatch: item.fabrics[item.fabrics.length - 1], props: 2, label: `Vista previa: ${p.name}` });
       const fNames = item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
       $('#preview-caption', root).textContent = `${fNames}${item.embroidery ? ` · «${item.embroidery.text}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
       $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
@@ -554,6 +607,7 @@
         title: 'Mi encargo',
         html: `<div class="container narrow empty-pack">
           ${crumbs([['Inicio', '#/'], ['Mi encargo']])}
+          ${stamp('Tu encargo · Hecho a mano · ')}
           <h1>Tu encargo <em>está vacío</em></h1>
           <p class="lead" style="margin-inline:auto">Elige piezas de cualquier colección, personalízalas y crea tu pack con un ${CFG.pack.discountPercent} % de descuento automático.</p>
           <div class="coll-links">${DATA.collections.map((c) => `<a class="btn btn-ghost" href="#/coleccion/${c.id}">${esc(c.name)}</a>`).join('')}</div>
@@ -569,9 +623,9 @@
       const u = unitPrice(it);
       const d = t.discountedUid === it.uid;
       return `<li class="pack-item" data-uid="${it.uid}">
-        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">${Art.render(p, { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) })}</a>
+        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">${Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 205, w: 340 }], { w: 400, h: 400, seed: 'pi-' + it.uid, swatch: it.fabrics[0], props: 1 })}</a>
         <div class="pi-body">
-          <p class="eyebrow">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
+          <p class="kicker">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
           <h3>${esc(p.name)}</h3>
           <ul class="pi-spec">${describeItem(it).map(([k, v]) => `<li><span>${esc(k)}:</span> ${esc(v)}</li>`).join('')}</ul>
           ${d ? `<p class="pi-discount">−${CFG.pack.discountPercent}% aplicado en una unidad (${money(-u * CFG.pack.discountPercent / 100)})</p>` : ''}
@@ -593,12 +647,12 @@
       title: 'Mi encargo',
       html: `<div class="container">
         ${crumbs([['Inicio', '#/'], ['Mi encargo']])}
-        <header class="pack-head"><h1>Mi encargo<span>.</span></h1><p class="lead">Revisa tus piezas. No se realiza ningún pago: al pulsar «¡Lo quiero!» nos llega tu encargo y te escribimos para confirmarlo.</p></header>
+        <header class="pack-head"><p class="kicker">Tu pack</p><h1>Mi <em>encargo</em></h1><p class="lead">Revisa tus piezas. No se realiza ningún pago: al pulsar «¡Lo quiero!» nos llega tu encargo y te escribimos para confirmarlo.</p></header>
         ${progress}
         <div class="pack-grid">
           <ul class="pack-list">${rows}</ul>
-          <aside class="summary" aria-label="Resumen del encargo">
-            <h2>Resumen</h2>
+          <aside class="summary pinked" aria-label="Resumen del encargo">
+            <h2>Nota de encargo</h2>
             <dl>
               <div><dt>Artículos</dt><dd>${t.units}</dd></div>
               <div><dt>Subtotal</dt><dd>${money(t.subtotal)}</dd></div>
@@ -610,7 +664,7 @@
             <button class="link link-danger" type="button" id="clear-btn">Vaciar encargo</button>
           </aside>
         </div>
-        ${suggestions.length ? `<section class="section">${rowHead('Completa tu pack')}<div class="p-grid">${suggestions.map((s, i) => productCard(s, i + 4)).join('')}</div></section>` : ''}
+        ${suggestions.length ? `<section class="section"><header class="section-head reveal"><p class="kicker">Combínalo</p><h2>Completa tu pack <em>con otras colecciones</em></h2></header><div class="grid">${suggestions.map((s, i) => productCard(s, i + 4)).join('')}</div></section>` : ''}
       </div>`,
       mount(root) {
         $('.pack-list', root).addEventListener('click', (e) => {
@@ -773,7 +827,7 @@
         <p>${res.via === 'mailto' ? 'Se ha abierto tu programa de correo con el encargo ya redactado. Solo tienes que pulsar <strong>Enviar</strong>.' : 'Hemos recibido tu encargo. Te escribiremos muy pronto a <strong>' + esc(c.email) + '</strong> para confirmar los detalles.'}</p>
         <p class="ref">Referencia: <strong>${ref}</strong></p>
         <details class="acc"><summary>Ver resumen enviado</summary><pre class="order-pre">${esc(summary)}</pre></details>
-        <p class="muted">Con cariño, desde el taller.</p>
+        <p class="note">— con cariño, desde el taller</p>
         <a class="btn" href="#/" data-close>Volver al inicio</a></div>`;
       router();
     } else {
@@ -853,7 +907,7 @@
     if (!igPosts.length) igPosts = demoPosts.map((d) => ({ ...d, link: `https://instagram.com/${CFG.instagram.user}` }));
     grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile reveal" data-i="${i}" aria-label="Ver publicación: ${esc(post.caption.slice(0, 60))}">
         <span class="ig-media">${igMedia(post)}</span>
-        <span class="ig-over">${icon('heart')} ${post.likes ?? ''}</span>
+        <span class="ig-cap">${icon('heart')} ${post.likes ?? ''}</span>
       </button>`).join('');
     observeReveal();
     grid.addEventListener('click', (e) => { const t = e.target.closest('.ig-tile'); if (t) openIg(+t.dataset.i); });
@@ -861,7 +915,7 @@
   function igMedia(post) {
     if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy">`;
     const p = product(post.pid);
-    return `<span class="ig-art" style="--t:${byId(DATA.fabrics, post.fab).tone}">${Art.render(p, { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb })}</span>`;
+    return Art.scene([{ product: p, cfg: { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb }, x: 250, y: 255, w: 400, rot: (post.likes % 9) - 4 }], { w: 500, h: 500, seed: 'ig-' + post.pid, swatch: post.fab, props: 3, label: post.caption });
   }
   const liked = new Set();
   function openIg(i) {
@@ -928,7 +982,7 @@
     b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
   }
   function viewNotFound() {
-    return { title: 'Página no encontrada', html: `<div class="container narrow empty-pack"><h1>Este hilo <em>no lleva a ninguna parte</em></h1><p class="lead">La página que buscas no existe.</p><a class="btn" href="#/">Volver al inicio</a></div>` };
+    return { title: 'Página no encontrada', html: `<div class="container narrow empty-pack">${stamp('Hilo suelto · Página no encontrada · ')}<h1>Este hilo <em>no lleva a ninguna parte</em></h1><p class="lead">La página que buscas no existe.</p><a class="btn" href="#/">Volver al inicio</a></div>` };
   }
   let io;
   function observeReveal() {
