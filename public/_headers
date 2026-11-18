@@ -4,14 +4,19 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# La página, los estilos y el código se revalidan en cada visita, para que
+# un cambio publicado se vea al momento y nunca se mezclen versiones.
+/
+  Cache-Control: no-cache
+
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache
 
 /css/*
-  Cache-Control: public, max-age=3600, must-revalidate
+  Cache-Control: no-cache
 
 /js/*
-  Cache-Control: public, max-age=3600, must-revalidate
+  Cache-Control: no-cache
 
 /assets/*
   Cache-Control: public, max-age=604800
