@@ -65,9 +65,9 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 
 ## Fotografías
 
-Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: cada producto con su tela, bordado y charms sobre un fondo continuo (marfil, piedra, rubor o salvia según la colección). Cuando tengas fotos reales:
+Mientras no haya fotos, la web muestra **ilustraciones de cada producto** con su tela, bordado y charms sobre tarjetas de color piedra. Cuando tengas fotos reales:
 
-- **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; horizontal 16:9 para la portada, vertical 4:5 para las colecciones y el taller.
+- **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; 5:4 para la portada, cuadrada para el taller y producto recortado sobre fondo neutro para las colecciones.
 - **Productos:** añade `photos` al producto en `public/js/data.js`, una por tela (ver el comentario al principio del archivo). La foto se muestra en las tarjetas; en la ficha, la vista previa personalizada sigue funcionando.
 
 ## Catálogo, precios y fotos (`public/js/data.js`)
