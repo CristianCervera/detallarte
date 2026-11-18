@@ -23,6 +23,29 @@
   const availableFabrics = DATA.fabrics.filter((f) => f.status !== 'agotada');
   const defaultFabric = (i = 0) => availableFabrics[i % availableFabrics.length].id;
 
+  /* ===================== ICONOS (trazo único, estilo iOS) ===================== */
+  const ICONS = {
+    scissors: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/>',
+    star: '<path d="M12 3.6l2.6 5.4 5.9.7-4.4 4 1.2 5.8L12 16.6l-5.3 2.9 1.2-5.8-4.4-4 5.9-.7z"/>',
+    moon: '<path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6.1 6.1 0 0 0 9.6 9.6Z"/>',
+    pearl: '<circle cx="12" cy="5.8" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="18.2" r="2.6"/>',
+    bow: '<path d="M12 12 4.5 7.5v9zM12 12l7.5-4.5v9z"/><circle cx="12" cy="12" r="1.8"/>',
+    pompom: '<circle cx="12" cy="12" r="2.6"/><path d="M12 4v3.2M12 16.8V20M4 12h3.2M16.8 12H20M6.3 6.3l2.3 2.3M15.4 15.4l2.3 2.3M6.3 17.7l2.3-2.3M15.4 8.6l2.3-2.3"/>',
+    letter: '<circle cx="12" cy="12" r="8.5"/><path d="M9 16.2 12 8l3 8.2M10 13.6h4"/>',
+    tag: '<path d="M3.5 12.4V4.5a1 1 0 0 1 1-1h7.9l8.1 8.1-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.8 8.2 6.2 8.2-6.2"/>',
+    instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.1" cy="6.9" r=".9"/>',
+    chat: '<path d="M4 20.2l1.3-3.9A8 8 0 1 1 8.2 19Z"/>',
+    pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
+    spool: '<rect x="6" y="3.5" width="12" height="3" rx="1"/><rect x="6" y="17.5" width="12" height="3" rx="1"/><path d="M8 6.5v11M16 6.5v11M8 9.5l8 2M8 12.5l8 2"/>',
+    gift: '<rect x="4" y="9.5" width="16" height="11" rx="1.5"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5S10.6 3 8.6 3 6 5 8.2 6.5M12 6.5S13.4 3 15.4 3 18 5 15.8 6.5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    sparkle: '<path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5ZM18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  };
+  const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
   /* ===================== ENCARGO (estado) ===================== */
   const STORE_KEY = 'detallarte-encargo-v1';
   const pack = {
@@ -84,9 +107,10 @@
     const [path, qs] = h.split('?');
     return { parts: path.split('/').filter(Boolean), query: new URLSearchParams(qs || '') };
   }
-  function router() {
+  function router(opts = {}) {
     const { parts, query } = parseHash();
     const app = $('#app');
+    const keepY = window.scrollY;
     let view;
     if (pvObserver) { pvObserver.disconnect(); pvObserver = null; }
     if (!parts.length || parts[0] === 'inicio') view = viewHome();
@@ -96,17 +120,16 @@
     else view = viewNotFound();
     app.innerHTML = view.html;
     document.title = view.title ? `${view.title} · ${CFG.brand}` : `${CFG.brand} · Costura artesanal para bebés y mamás`;
-    $$('.main-nav a').forEach((a) => {
+    $$('[data-nav]').forEach((a) => {
       const key = a.dataset.nav;
       const active = (key === 'home' && (!parts.length || parts[0] === 'inicio')) || (parts[0] === 'coleccion' && parts[1] === key) || (parts[0] === 'producto' && product(parts[1])?.collection === key);
       a.classList.toggle('active', !!active);
       a.toggleAttribute('aria-current', !!active);
     });
-    document.body.classList.remove('nav-open');
     view.mount && view.mount(app);
     const s = query.get('s');
     if (s && $('#' + s)) setTimeout(() => $('#' + s).scrollIntoView({ behavior: 'smooth' }), 30);
-    else window.scrollTo({ top: 0 });
+    else window.scrollTo({ top: opts.keepScroll ? keepY : 0, behavior: 'instant' });
     observeReveal();
   }
 
@@ -127,7 +150,7 @@
     </article>`;
   }
   function notice(extra = '') {
-    return `<div class="notice ${extra}" role="note"><span class="notice-icon" aria-hidden="true">✂</span><p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
+    return `<div class="notice ${extra}" role="note"><span class="notice-icon">${icon('scissors')}</span><p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
   }
 
   /* ===================== INICIO ===================== */
@@ -199,9 +222,9 @@
           <p>Detallarte HANDMADE nace en un pequeño taller de costura con una idea sencilla: que las cosas que acompañan a tu bebé y a ti en el día a día sean bonitas, prácticas y únicas.</p>
           <p>Cortamos, cosemos y bordamos cada pieza a mano, una a una. Trabajamos con tiradas cortas de telas seleccionadas, por eso nuestras <strong>ediciones son limitadas</strong>: cuando una tela se termina, da paso a la siguiente.</p>
           <ul class="ticks">
-            <li>Telas de algodón, lino y muselina seleccionadas</li>
-            <li>Bordado de iniciales a mano</li>
-            <li>Atención personalizada en cada encargo</li>
+            <li>${icon('check')}<span>Telas de algodón, lino y muselina seleccionadas</span></li>
+            <li>${icon('check')}<span>Bordado de iniciales a mano</span></li>
+            <li>${icon('check')}<span>Atención personalizada en cada encargo</span></li>
           </ul>
         </div>
       </div>
@@ -232,15 +255,15 @@
           <h2>¿Hablamos?</h2>
           <p>¿Tienes una idea, un evento o dudas sobre una tela? Escríbenos y te responderemos lo antes posible.</p>
           <ul class="contact-list">
-            <li><span aria-hidden="true">✉</span> <a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
-            <li><span aria-hidden="true">◎</span> <a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
-            ${CFG.contact.whatsapp ? `<li><span aria-hidden="true">✆</span> <a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
-            <li><span aria-hidden="true">⌂</span> ${esc(CFG.contact.location)}</li>
+            <li><span>${icon('mail')}</span><a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
+            <li><span>${icon('instagram')}</span><a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
+            ${CFG.contact.whatsapp ? `<li><span>${icon('chat')}</span><a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
+            <li><span>${icon('pin')}</span>${esc(CFG.contact.location)}</li>
           </ul>
         </div>
         <form class="form card reveal" id="contact-form" novalidate>
-          <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name"></div>
-          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
+          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
           <div class="field"><label for="c-msg">Mensaje</label><textarea id="c-msg" name="mensaje" rows="4" required></textarea></div>
           <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use estos datos para responder a mi consulta.</label>
           <button class="btn" type="submit">Enviar mensaje</button>
@@ -254,6 +277,7 @@
       mount(root) {
         loadInstagram($('#ig-grid', root));
         $('#contact-form', root).addEventListener('submit', onContactSubmit);
+        nextOnEnter($('#contact-form', root));
       },
     };
   }
@@ -268,7 +292,7 @@
     const lines = c.lines.map((l) => {
       if (l.comingSoon) {
         return `<section class="line reveal" id="${l.id}"><header class="line-head"><h2>${esc(l.name)}</h2><p class="muted">${esc(l.desc)}</p></header>
-          <div class="coming-soon card"><span class="cs-icon" aria-hidden="true">🧵</span><div><h3>Próximamente</h3><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, escríbenos y te avisamos en cuanto esté lista.</p>
+          <div class="coming-soon card"><span class="cs-icon">${icon('spool')}</span><div><h3>Próximamente</h3><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, escríbenos y te avisamos en cuanto esté lista.</p>
           <a class="btn btn-sm btn-ghost" href="#/?s=contacto">Avisadme</a></div></div></section>`;
       }
       const ps = DATA.products.filter((p) => p.line === l.id);
@@ -342,7 +366,7 @@
                 ${isName ? '' : `<label class="switch"><input type="checkbox" id="emb-on" ${st.embOn ? 'checked' : ''}><span></span> Añadir iniciales bordadas a mano</label>`}
                 <div class="emb-fields" ${st.embOn ? '' : 'hidden'}>
                   <div class="field"><label for="emb-text">${isName ? 'Nombre del bebé' : `Iniciales (hasta ${CFG.embroidery.maxInitials})`}</label>
-                    <input id="emb-text" maxlength="${embMax}" value="${esc(st.emb.text)}" autocomplete="off" ${isName ? '' : 'class="initials" placeholder="Ej. LMG"'} placeholder="${isName ? 'Ej. Lucía' : 'Ej. LMG'}"></div>
+                    <input id="emb-text" maxlength="${embMax}" value="${esc(st.emb.text)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" autocapitalize="${isName ? 'words' : 'characters'}" ${isName ? '' : 'class="initials"'} placeholder="${isName ? 'Ej. Lucía' : 'Ej. LMG'}"></div>
                   <p class="label">Estilo de letra</p>
                   <div class="chips" role="radiogroup" aria-label="Estilo de letra">${DATA.embroideryFonts.map((f) => `<button type="button" class="chip" role="radio" data-font="${f.id}" aria-checked="${st.emb.font === f.id}" style="font-family:${f.css}">${esc(f.name)}</button>`).join('')}</div>
                   <p class="label">Color del hilo</p>
@@ -371,7 +395,7 @@
               <div class="qty" role="group" aria-label="Cantidad"><button type="button" data-qty="-1" aria-label="Menos">−</button><output id="qty">${st.qty}</output><button type="button" data-qty="1" aria-label="Más">+</button></div>
               <button class="btn btn-lg" type="submit" id="add-btn">${editing ? 'Guardar cambios' : 'Añadir al encargo'}</button>
             </div>
-            <p class="hint pack-hint">🎁 Combina 2 o más productos de cualquier colección y te aplicamos un ${CFG.pack.discountPercent}% de descuento automático.</p>
+            <p class="hint pack-hint">${icon('gift')}<span>Combina 2 o más productos de cualquier colección y te aplicamos un ${CFG.pack.discountPercent}% de descuento automático.</span></p>
           </form>
         </div>
       </div>
@@ -434,7 +458,7 @@
         if (embOn) embOn.addEventListener('change', () => {
           st.embOn = embOn.checked;
           $('.emb-fields', form).hidden = !st.embOn;
-          if (st.embOn) $('#emb-text', form).focus();
+          if (st.embOn) $('#emb-text', form).focus({ preventScroll: true });
           refresh(root);
         });
         $('#emb-text', form).addEventListener('input', (e) => {
@@ -493,8 +517,7 @@
   }
 
   function miniCharm(ch) {
-    const map = { heart: '♥', star: '★', moon: '☾', pearl: '●', bow: '🎀', pompom: '✿', letter: 'A', tag: '🏷' };
-    return `<span aria-hidden="true">${map[ch.icon] || '•'}</span>`;
+    return icon(ch.icon);
   }
 
   /* ===================== ENCARGO / PACK ===================== */
@@ -527,8 +550,8 @@
           ${d ? `<p class="pi-discount">−${CFG.pack.discountPercent}% aplicado en una unidad (${money(-u * CFG.pack.discountPercent / 100)})</p>` : ''}
           <div class="pi-actions">
             <div class="qty qty-sm" role="group" aria-label="Cantidad"><button type="button" data-act="dec" aria-label="Menos">−</button><output>${it.qty}</output><button type="button" data-act="inc" aria-label="Más">+</button></div>
-            <a class="link" href="#/producto/${p.id}?editar=${it.uid}">Editar</a>
-            <button type="button" class="link link-danger" data-act="remove">Quitar</button>
+            <a class="link" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">Editar</a>
+            <button type="button" class="link link-danger" data-act="remove" aria-label="Quitar ${esc(p.name)}">Quitar</button>
           </div>
         </div>
         <div class="pi-price"><strong>${money(u * it.qty)}</strong>${it.qty > 1 ? `<small class="muted">${money(u)} / ud.</small>` : ''}</div>
@@ -536,8 +559,8 @@
     }).join('');
 
     const progress = t.units >= CFG.pack.minItems
-      ? `<div class="pack-progress ok">🎉 ¡Pack conseguido! Se aplica un ${t.note}.</div>`
-      : `<div class="pack-progress">Añade ${CFG.pack.minItems - t.units} producto más de cualquier colección y obtén un ${CFG.pack.discountPercent}% de descuento.</div>`;
+      ? `<div class="pack-progress ok">${icon('sparkle')} ¡Pack conseguido! Se aplica un ${t.note}.</div>`
+      : `<div class="pack-progress">${icon('gift')} Añade ${CFG.pack.minItems - t.units} producto más de cualquier colección y obtén un ${CFG.pack.discountPercent}% de descuento.</div>`;
 
     return {
       title: 'Mi encargo',
@@ -556,7 +579,7 @@
               <div class="total"><dt>Total estimado</dt><dd>${money(t.total)}</dd></div>
             </dl>
             <p class="hint">Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas.</p>
-            <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">¡Lo quiero! ♥</button>
+            <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">¡Lo quiero! ${icon('heart')}</button>
             <button class="link link-danger" type="button" id="clear-btn">Vaciar encargo</button>
           </aside>
         </div>
@@ -567,13 +590,27 @@
           const b = e.target.closest('[data-act]');
           if (!b) return;
           const uid = b.closest('.pack-item').dataset.uid;
-          const it = pack.items.find((x) => x.uid === uid);
-          if (b.dataset.act === 'remove') pack.remove(uid);
+          const idx = pack.items.findIndex((x) => x.uid === uid);
+          const it = pack.items[idx];
+          if (b.dataset.act === 'remove') {
+            pack.remove(uid);
+            router({ keepScroll: true });
+            toast(`Has quitado «${esc(product(it.productId).name)}».`, {
+              label: 'Deshacer',
+              fn: () => { pack.items.splice(idx, 0, it); pack.save(); router({ keepScroll: true }); },
+            });
+            return;
+          }
           if (b.dataset.act === 'inc') { it.qty = Math.min(99, it.qty + 1); pack.save(); }
           if (b.dataset.act === 'dec') { if (it.qty > 1) { it.qty--; pack.save(); } }
-          router();
+          router({ keepScroll: true });
         });
-        $('#clear-btn', root).addEventListener('click', () => { if (confirm('¿Vaciar todo el encargo?')) { pack.clear(); router(); } });
+        $('#clear-btn', root).addEventListener('click', () => {
+          const prev = [...pack.items];
+          pack.clear();
+          router();
+          toast('Has vaciado tu encargo.', { label: 'Deshacer', fn: () => { pack.items = prev; pack.save(); router(); } });
+        });
         $('#want-btn', root).addEventListener('click', openOrderModal);
       },
     };
@@ -598,17 +635,17 @@
   function openOrderModal() {
     const t = totals(pack.items);
     openModal(`
-      <h2 id="modal-title">¡Lo quiero! ♥</h2>
+      <h2 id="modal-title">¡Lo quiero! ${icon('heart')}</h2>
       <p class="muted">Déjanos tus datos y te escribiremos para confirmar telas, plazos y envío. <strong>No se realiza ningún pago ahora.</strong></p>
       <div class="mini-summary">${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}<strong>Total estimado: ${money(t.total)}${t.discount ? ` <small>(incluye −${money(t.discount)} pack)</small>` : ''}</strong></div>
       <form id="order-form" class="form" novalidate>
         <div class="form-row">
-          <div class="field"><label for="o-name">Nombre y apellidos *</label><input id="o-name" name="nombre" required autocomplete="name"></div>
-          <div class="field"><label for="o-email">Email *</label><input id="o-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="o-name">Nombre y apellidos *</label><input id="o-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
+          <div class="field"><label for="o-email">Email *</label><input id="o-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label for="o-phone">Teléfono</label><input id="o-phone" name="telefono" type="tel" autocomplete="tel"></div>
-          <div class="field"><label for="o-city">Ciudad / Provincia</label><input id="o-city" name="ciudad" autocomplete="address-level2"></div>
+          <div class="field"><label for="o-phone">Teléfono</label><input id="o-phone" name="telefono" type="tel" autocomplete="tel" enterkeyhint="next"></div>
+          <div class="field"><label for="o-city">Ciudad / Provincia</label><input id="o-city" name="ciudad" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next"></div>
         </div>
         <div class="form-row">
           <div class="field"><label for="o-date">¿Para cuándo lo necesitas?</label><input id="o-date" name="fecha" type="date"></div>
@@ -617,11 +654,24 @@
         </div>
         <div class="field"><label for="o-msg">Comentarios</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="Evento, regalo, dudas sobre telas…"></textarea></div>
         <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use mis datos para gestionar este encargo. *</label>
-        <button class="btn btn-lg btn-block btn-love" type="submit">Enviar mi encargo</button>
+        <button class="btn btn-lg btn-block btn-love" type="submit">${icon('heart')} Enviar mi encargo</button>
         <p class="form-status" role="status" aria-live="polite"></p>
       </form>`);
     $('#order-form').addEventListener('submit', onOrderSubmit);
+    nextOnEnter($('#order-form'));
     setTimeout(() => $('#o-name').focus(), 50);
+  }
+
+  /** En iOS la tecla «Siguiente» pasa al siguiente campo en lugar de enviar el formulario. */
+  function nextOnEnter(form) {
+    form.addEventListener('keydown', (e) => {
+      const el = e.target;
+      if (e.key !== 'Enter' || el.tagName !== 'INPUT' || el.getAttribute('enterkeyhint') !== 'next') return;
+      e.preventDefault();
+      const fields = $$('input:not([type="checkbox"]), select, textarea', form);
+      const nxt = fields[fields.indexOf(el) + 1];
+      if (nxt) nxt.focus();
+    });
   }
 
   function validate(form) {
@@ -691,7 +741,7 @@
       const summary = text;
       pack.clear();
       $('#modal-content').innerHTML = `<div class="success">
-        <div class="success-ico" aria-hidden="true">♥</div>
+        <div class="success-ico">${icon('heart')}</div>
         <h2 id="modal-title">¡Gracias, ${esc(c.nombre.split(' ')[0])}!</h2>
         <p>${res.via === 'mailto' ? 'Se ha abierto tu programa de correo con el encargo ya redactado. Solo tienes que pulsar <strong>Enviar</strong>.' : 'Hemos recibido tu encargo. Te escribiremos muy pronto a <strong>' + esc(c.email) + '</strong> para confirmar los detalles.'}</p>
         <p class="ref">Referencia: <strong>${ref}</strong></p>
@@ -699,7 +749,7 @@
         <a class="btn" href="#/" data-close>Volver al inicio</a></div>`;
       router();
     } else {
-      btn.disabled = false; btn.textContent = 'Enviar mi encargo';
+      btn.disabled = false; btn.innerHTML = `${icon('heart')} Enviar mi encargo`;
       status.innerHTML = `No se ha podido enviar. Inténtalo de nuevo o escríbenos a <a href="mailto:${esc(CFG.orderEmail || CFG.contact.email)}">${esc(CFG.orderEmail || CFG.contact.email)}</a>.`;
     }
   }
@@ -775,7 +825,7 @@
     if (!igPosts.length) igPosts = demoPosts.map((d) => ({ ...d, link: `https://instagram.com/${CFG.instagram.user}` }));
     grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile" data-i="${i}" aria-label="Ver publicación: ${esc(post.caption.slice(0, 60))}">
         ${igMedia(post)}
-        <span class="ig-over"><span>♥ ${post.likes ?? ''}</span></span>
+        <span class="ig-over">${icon('heart')}<span>${post.likes ?? ''}</span></span>
       </button>`).join('');
     grid.addEventListener('click', (e) => { const t = e.target.closest('.ig-tile'); if (t) openIg(+t.dataset.i); });
   }
@@ -794,7 +844,7 @@
           <p class="ig-user"><span class="ig-avatar" aria-hidden="true">D</span> <strong id="modal-title">@${esc(CFG.instagram.user)}</strong></p>
           <p>${esc(post.caption)}</p>
           <div class="ig-actions">
-            <button type="button" class="ig-like ${liked.has(i) ? 'on' : ''}" aria-pressed="${liked.has(i)}">♥ <span>${(post.likes || 0) + (liked.has(i) ? 1 : 0)}</span></button>
+            <button type="button" class="ig-like ${liked.has(i) ? 'on' : ''}" aria-pressed="${liked.has(i)}">${icon('heart')} <span>${(post.likes || 0) + (liked.has(i) ? 1 : 0)}</span></button>
             <a href="${esc(post.link)}" target="_blank" rel="noopener" class="link">Ver en Instagram ↗</a>
           </div>
           ${post.pid ? `<a class="btn btn-sm" href="#/producto/${post.pid}" data-close>Personalizar este producto</a>` : ''}
@@ -825,12 +875,20 @@
     if (modal.open) modal.close();
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-  function toast(html) {
+  /** Aviso flotante. action = { label, fn } añade un botón (p. ej. «Deshacer»). */
+  function toast(html, action) {
     const t = $('#toast');
-    t.innerHTML = html;
+    t.innerHTML = `<span>${html}</span>` + (action ? `<button type="button" class="toast-action">${icon('undo')}${esc(action.label)}</button>` : '');
+    if (action) {
+      $('.toast-action', t).addEventListener('click', () => {
+        clearTimeout(toast._t);
+        t.classList.remove('show');
+        action.fn();
+      }, { once: true });
+    }
     t.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove('show'), 4200);
+    toast._t = setTimeout(() => t.classList.remove('show'), action ? 6500 : 4200);
   }
   function updateBadge() {
     const n = pack.count();
@@ -858,16 +916,12 @@
       if (e.target === modal || e.target.closest('[data-close]')) closeModal();
     });
     modal.addEventListener('close', () => { if (lastFocus && lastFocus.focus) lastFocus.focus(); });
-    $('.nav-toggle').addEventListener('click', () => {
-      const open = document.body.classList.toggle('nav-open');
-      $('.nav-toggle').setAttribute('aria-expanded', open);
-    });
     $('#year').textContent = new Date().getFullYear();
     const header = $('.site-header');
     const setHeaderH = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
     setHeaderH();
     if ('ResizeObserver' in window) new ResizeObserver(setHeaderH).observe(header);
-    window.addEventListener('hashchange', router);
+    window.addEventListener('hashchange', () => router());
     updateBadge();
     router();
   }
