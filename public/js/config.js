@@ -36,6 +36,12 @@ window.DETALLARTE_CONFIG = {
   instagram: {
     user: 'detallartestudio_',
     feedUrl: '',
+    /* posts: enlaces de publicaciones concretas para mostrarlas con el sistema
+     * oficial de Instagram, sin servicios externos. Ejemplo:
+     *   posts: ['https://www.instagram.com/p/XXXXXXXXX/', 'https://www.instagram.com/reel/YYYYYYY/'],
+     * Si hay feedUrl, se usa el feed; si no, estas publicaciones; si no hay
+     * ninguna de las dos, se muestran piezas del catálogo. */
+    posts: [],
   },
 
   /* ---------- Fotografías del sitio ----------

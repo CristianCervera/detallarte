@@ -260,6 +260,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ig-like.on .ico { fill: currentColor; }
 .ig-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; }
 
+.ig-grid.ig-embeds { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.ig-embed { min-width: 0; }
+.ig-embed .instagram-media { margin: 0 !important; min-width: 0 !important; width: 100% !important; max-width: 100% !important; border-radius: var(--r-sm) !important; }
+.ig-embed blockquote:not(.instagram-media-rendered) { display: grid; place-items: center; min-height: 320px; background: var(--soft); border-radius: var(--r-sm); }
+@media (max-width: 860px) { .ig-grid.ig-embeds { grid-template-columns: 1fr; } }
+
 /* Contacto */
 .contact { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(28px, 5vw, 72px); align-items: start; }
 .contact-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 2px; }

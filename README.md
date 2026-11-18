@@ -58,6 +58,14 @@ La web enlaza a [@detallartestudio_](https://www.instagram.com/detallartestudio_
 2. Crea un feed de tipo **JSON** y copia su URL (del estilo `https://feeds.behold.so/XXXXXXXX`).
 3. Pégala en `instagram.feedUrl` dentro de `public/js/config.js` y sube el cambio.
 
+**Alternativa sin cuenta externa — publicaciones elegidas:** copia los enlaces de las publicaciones (en Instagram › ··· › Copiar enlace) y ponlos en `instagram.posts` dentro de `public/js/config.js`:
+
+```js
+posts: ['https://www.instagram.com/p/XXXXXXXXX/', 'https://www.instagram.com/reel/YYYYYYY/'],
+```
+
+Se muestran con el sistema oficial de inserción de Instagram (hasta 9). Si hay `feedUrl`, tiene prioridad.
+
 Mientras no haya feed conectado, la sección muestra piezas del catálogo que llevan a su ficha y al perfil de Instagram (sin cifras de «me gusta» ni textos inventados).
 
 ## Configuración (`public/js/config.js`)

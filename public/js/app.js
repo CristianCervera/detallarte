@@ -892,6 +892,9 @@
         }).filter((x) => x.img);
       } catch (e) { igPosts = []; }
     }
+    // Publicaciones elegidas: inserciones oficiales de Instagram
+    const permalinks = (CFG.instagram.posts || []).map(igPermalink).filter(Boolean);
+    if (!igPosts.length && permalinks.length) { renderIgEmbeds(grid, permalinks); return; }
     if (!igPosts.length) igPosts = demoPosts.map((d) => ({ ...d, link: `https://instagram.com/${CFG.instagram.user}` }));
     grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile reveal" data-i="${i}" aria-label="Ver publicación: ${esc(post.caption.slice(0, 60))}">
         <span class="ig-media">${igMedia(post)}</span>
@@ -899,6 +902,23 @@
       </button>`).join('');
     observeReveal();
     grid.addEventListener('click', (e) => { const t = e.target.closest('.ig-tile'); if (t) openIg(+t.dataset.i); });
+  }
+  /** Normaliza un enlace de publicación o reel de Instagram. */
+  function igPermalink(url) {
+    const m = String(url || '').match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/i);
+    return m ? `https://www.instagram.com/${m[1].toLowerCase()}/${m[2]}/` : null;
+  }
+  /** Muestra publicaciones reales con el sistema oficial de inserción de Instagram (embed.js). */
+  function renderIgEmbeds(grid, links) {
+    grid.classList.add('ig-embeds');
+    grid.innerHTML = links.slice(0, 9).map((u) => `<div class="ig-embed"><blockquote class="instagram-media" data-instgrm-permalink="${esc(u)}?utm_source=ig_embed" data-instgrm-version="14"><a href="${esc(u)}" target="_blank" rel="noopener">Ver esta publicación en Instagram</a></blockquote></div>`).join('');
+    const process = () => window.instgrm && window.instgrm.Embeds.process();
+    if (window.instgrm) process();
+    else if (!document.getElementById('ig-embed-js')) {
+      const sc = document.createElement('script');
+      sc.id = 'ig-embed-js'; sc.async = true; sc.src = 'https://www.instagram.com/embed.js'; sc.onload = process;
+      document.body.appendChild(sc);
+    }
   }
   function igMedia(post) {
     if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy">`;
