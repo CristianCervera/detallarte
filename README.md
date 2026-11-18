@@ -94,5 +94,5 @@ public/                      Todo lo que se publica
   js/data.js                 Catálogo: telas, colecciones, productos, charms
   js/illustrations.js        Ilustraciones SVG de los productos (telas, bordado, charms)
   js/app.js                  Navegación, configurador, encargo y formularios
-  assets/                    Logotipo, favicon e imágenes
+  assets/                    Logotipo (marca, completo y versiones claras), iconos e imágenes
 ```

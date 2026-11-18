@@ -11,14 +11,14 @@
   <meta name="apple-mobile-web-app-title" content="Detallarte">
   <meta property="og:title" content="Detallarte HANDMADE">
   <meta property="og:description" content="Costura y confección artesanal para bebés, mamás y ocasiones especiales. Ediciones limitadas.">
-  <meta property="og:image" content="assets/og-image.svg">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:image" content="assets/og-image.png">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Cormorant+Garamond:wght@600&family=Great+Vibes&family=Quicksand:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Great+Vibes&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Quicksand:wght@700&display=swap" rel="stylesheet">
   <!-- ?v= fuerza a descargar de nuevo CSS/JS; _headers ya hace que se revaliden en cada visita -->
-  <link rel="stylesheet" href="css/styles.css?v=20261118-9">
+  <link rel="stylesheet" href="css/styles.css?v=20261118-10">
 </head>
 <body>
   <a class="skip-link" href="#app">Saltar al contenido</a>
@@ -28,8 +28,10 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="#/" class="logo" aria-label="Detallarte Handmade · Inicio">
-        <span class="logo-name">Detallarte</span>
-        <span class="logo-sub">Handmade</span>
+        <picture>
+          <source srcset="assets/logo-marca-claro.png" media="(prefers-color-scheme: dark)">
+          <img class="logo-img" src="assets/logo-marca.png" alt="Detallarte Handmade" width="529" height="220">
+        </picture>
       </a>
       <nav class="main-nav" aria-label="Principal">
         <a href="#/" data-nav="home">Inicio</a>
@@ -62,6 +64,10 @@
   <footer class="site-footer">
     <div class="container footer-top">
       <div class="footer-brand">
+        <picture>
+          <source srcset="assets/logo-detallarte-claro.png" media="(prefers-color-scheme: dark)">
+          <img class="footer-logo" src="assets/logo-detallarte.png" alt="Detallarte Handmade" width="668" height="600" loading="lazy">
+        </picture>
         <p>Costura y confección artesanal para bebés, mamás y ocasiones especiales. Cada pieza se cose a mano en ediciones limitadas, sujetas a disponibilidad de telas.</p>
       </div>
       <div>
@@ -90,7 +96,6 @@
         </ul>
       </div>
     </div>
-    <div class="container footer-mark" aria-hidden="true">Detallarte</div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> Detallarte Handmade</p>
       <p>Esta web no procesa pagos: cada encargo se confirma por email.</p>
@@ -104,9 +109,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=20261118-9"></script>
-  <script src="js/data.js?v=20261118-9"></script>
-  <script src="js/illustrations.js?v=20261118-9"></script>
-  <script src="js/app.js?v=20261118-9"></script>
+  <script src="js/config.js?v=20261118-10"></script>
+  <script src="js/data.js?v=20261118-10"></script>
+  <script src="js/illustrations.js?v=20261118-10"></script>
+  <script src="js/app.js?v=20261118-10"></script>
 </body>
 </html>
