@@ -19,6 +19,7 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 ## Ver la web en local
 
 ```bash
+cd public
 python3 -m http.server 8000
 # abre http://localhost:8000
 ```
@@ -33,14 +34,21 @@ La web no necesita compilación, así que se publica directamente desde GitHub:
    - **Production branch:** `main`
    - **Framework preset:** `None`
    - **Build command:** *(vacío)*
-   - **Build output directory:** `/`
+   - **Build output directory:** `public`
 4. Pulsa **Save and Deploy**. La web quedará en `https://<proyecto>.pages.dev`.
+
+**Si Cloudflare abre el asistente de Workers** (pide «Implementar comando» / *Deploy command*), usa:
+   - **Comando de compilación:** *(vacío)*
+   - **Implementar comando:** `npx wrangler deploy`
+   - **Comando de vista previa:** `npx wrangler versions upload`
+
+   El archivo `wrangler.jsonc` ya indica que se publique la carpeta `public/` como web estática. El nombre del Worker en el panel debe ser `detallarte`; si usas otro, cámbialo también en `wrangler.jsonc`.
 
 A partir de ahí, cada `push` a `main` se publica automáticamente, y las demás ramas generan URLs de vista previa. Para usar un dominio propio: proyecto → **Custom domains** → **Set up a custom domain**.
 
 El archivo `_headers` define las cabeceras de seguridad y la caché que aplica Cloudflare Pages.
 
-## Configuración (`js/config.js`)
+## Configuración (`public/js/config.js`)
 
 | Opción | Para qué sirve |
 | --- | --- |
@@ -55,10 +63,10 @@ El archivo `_headers` define las cabeceras de seguridad y la caché que aplica C
 
 Los formularios envían a través de [FormSubmit](https://formsubmit.co), un servicio gratuito que no necesita servidor propio. **La primera vez** que alguien envíe un formulario, FormSubmit mandará un email de activación a `orderEmail`; hay que confirmarlo una sola vez. Si el servicio no responde, la web abre el programa de correo del cliente con el encargo ya redactado (mailto).
 
-## Catálogo, precios y fotos (`js/data.js`)
+## Catálogo, precios y fotos (`public/js/data.js`)
 
 - Los **productos** (nombre, descripción, precio, medidas…), las **telas** (con su estado `disponible` / `ultimos` / `agotada`), los colores de hilo y los charms se editan en `js/data.js`. **Los precios actuales son orientativos.**
-- **Fotos reales**: guárdalas en `assets/img/productos/` y añádelas al producto por tela:
+- **Fotos reales**: guárdalas en `public/assets/img/productos/` y añádelas al producto por tela:
   ```js
   photos: { 'vichy-rosa': 'assets/img/productos/essential-vichy-rosa.jpg' }
   ```
@@ -68,12 +76,14 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 ## Estructura
 
 ```
-index.html            Página principal y estructura común
-_headers              Cabeceras y caché para Cloudflare Pages
-css/styles.css        Estilos
-js/config.js          Configuración (email, Instagram, precios, descuentos)
-js/data.js            Catálogo: telas, colecciones, productos, charms
-js/illustrations.js   Ilustraciones SVG de los productos (telas, bordado, charms)
-js/app.js             Navegación, configurador, encargo y formularios
-assets/               Logotipo, favicon e imágenes
+wrangler.jsonc               Configuración de despliegue en Cloudflare
+public/                      Todo lo que se publica
+  index.html                 Página principal y estructura común
+  _headers                   Cabeceras y caché de Cloudflare
+  css/styles.css             Estilos
+  js/config.js               Configuración (email, Instagram, precios, descuentos)
+  js/data.js                 Catálogo: telas, colecciones, productos, charms
+  js/illustrations.js        Ilustraciones SVG de los productos (telas, bordado, charms)
+  js/app.js                  Navegación, configurador, encargo y formularios
+  assets/                    Logotipo, favicon e imágenes
 ```

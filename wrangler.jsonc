@@ -1,0 +1,9 @@
+// Configuración para desplegar la web estática en Cloudflare Workers (Static Assets).
+// El "name" debe coincidir con el nombre del Worker creado en el panel de Cloudflare.
+{
+  "name": "detallarte",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
