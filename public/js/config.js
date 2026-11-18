@@ -37,6 +37,25 @@ window.DETALLARTE_CONFIG = {
     feedUrl: '',
   },
 
+  /* ---------- Fotografías del sitio ----------
+   * Mientras estén vacías se muestran imágenes provisionales (bodegones
+   * generados). Para usar una foto real, súbela a assets/img/ y pon su ruta.
+   * Formato recomendado: JPG/WebP, 1600 px de lado largo.
+   *   hero        portada (vertical 4:5)
+   *   taller      polaroid «el taller» (cuadrada)
+   *   telas       polaroid de telas (cuadrada)
+   *   mum-beauty, baby, extras, special   imagen de cada colección (vertical 4:5)
+   */
+  photos: {
+    hero: '',
+    taller: '',
+    telas: '',
+    'mum-beauty': '',
+    baby: '',
+    extras: '',
+    special: '',
+  },
+
   /* ---------- Precios y descuentos ---------- */
   currency: 'EUR',
   embroidery: {

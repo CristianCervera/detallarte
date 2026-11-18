@@ -63,6 +63,13 @@ El archivo `_headers` define las cabeceras de seguridad y la caché que aplica C
 
 Los formularios envían a través de [FormSubmit](https://formsubmit.co), un servicio gratuito que no necesita servidor propio. **La primera vez** que alguien envíe un formulario, FormSubmit mandará un email de activación a `orderEmail`; hay que confirmarlo una sola vez. Si el servicio no responde, la web abre el programa de correo del cliente con el encargo ya redactado (mailto).
 
+## Fotografías
+
+Mientras no haya fotos, la web muestra **imágenes provisionales tipo bodegón**: cada producto con su tela, bordado y charms sobre un fondo de lino con objetos de taller. Cuando tengas fotos reales:
+
+- **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; vertical 4:5 para la portada y las colecciones, cuadrada para las polaroids del taller.
+- **Productos:** añade `photos` al producto en `public/js/data.js`, una por tela (ver el comentario al principio del archivo). La foto se muestra en las tarjetas; en la ficha, la vista previa personalizada sigue funcionando.
+
 ## Catálogo, precios y fotos (`public/js/data.js`)
 
 - Los **productos** (nombre, descripción, precio, medidas…), las **telas** (con su estado `disponible` / `ultimos` / `agotada`), los colores de hilo y los charms se editan en `js/data.js`. **Los precios actuales son orientativos.**

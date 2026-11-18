@@ -87,6 +87,10 @@
       <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d79a"/><stop offset=".5" stop-color="#c9a25c"/><stop offset="1" stop-color="#9c7639"/></linearGradient>
       <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c299"/><stop offset="1" stop-color="#b98c5c"/></linearGradient>
       <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#5a3b2b" flood-opacity=".18"/></filter>
+      <pattern id="sc-linen" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 1.5h6M0 4.5h6" stroke="#5a3b2b" stroke-opacity=".035"/><path d="M1.5 0v6M4.5 0v6" stroke="#fff" stroke-opacity=".08"/></pattern>
+      <linearGradient id="sc-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8ee" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#4a2e1e" stop-opacity=".14"/></linearGradient>
+      <radialGradient id="sc-vignette" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2418" stop-opacity=".16"/></radialGradient>
+      <filter id="sc-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
       <filter id="thread" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx=".6" dy=".9" stdDeviation=".4" flood-color="#2b1a12" flood-opacity=".45"/></filter>`;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('id', 'detallarte-defs');
@@ -467,13 +471,13 @@
    * product: objeto del catálogo
    * cfg: { fabrics:[id,id], embroidery:{text,font,thread}, charms:[charmObj], photo?:url }
    */
-  function render(product, cfg = {}) {
+  /** Dibujo del producto (sin el <svg> exterior), con bordado y charms. */
+  function renderBody(product, cfg = {}) {
     const data = window.DETALLARTE_DATA;
     const fab = cfg.fabrics && cfg.fabrics.length ? cfg.fabrics : ['vichy-rosa'];
-    const shapeFn = shapes[product.shape.type];
-    const out = shapeFn(product.shape, fab);
+    const out = shapes[product.shape.type](product.shape, fab);
     const photo = product.photos && product.photos[fab[0]];
-    let body = photo ? `<image href="${photo}" x="0" y="0" width="400" height="320" preserveAspectRatio="xMidYMid slice"/>` : out.svg;
+    let body = photo ? `<image href="${escapeXml(photo)}" x="0" y="0" width="400" height="320" preserveAspectRatio="xMidYMid slice"/>` : out.svg;
     const e = cfg.embroidery;
     if (e && e.text) {
       const font = data.embroideryFonts.find((x) => x.id === e.font) || data.embroideryFonts[0];
@@ -481,13 +485,125 @@
       body += renderEmbroidery(out.emb, e.text, font, thread);
     }
     if (cfg.charms && cfg.charms.length) body += renderCharms(out.charm, cfg.charms, (e && e.text ? e.text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '')[0] : '') || 'D');
-    const label = escapeXml(product.name);
-    return `<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${body}</svg>`;
+    return body;
+  }
+
+  function render(product, cfg = {}) {
+    return `<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(product.name)}">${renderBody(product, cfg)}</svg>`;
+  }
+
+  /* ======================= BODEGONES (imágenes provisionales) =======================
+   * Composición tipo fotografía: fondo de lino, luz de ventana y objetos de taller.
+   * Se sustituyen por fotos reales en cuanto existan (ver README).
+   */
+  const SCENE_BG = ['#ece3d6', '#efe7dd', '#e8dfd2', '#f1e9e0', '#e6ddcf'];
+  const THREADS = ['#c98f86', '#9db497', '#c9a25c', '#8fa7c4', '#d8b4b8'];
+  function hash(str) { let h = 2166136261; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+  function rng(seed) { let x = hash(seed) || 1; return () => ((x = Math.imul(x ^ (x >>> 15), 2246822507) ^ Math.imul(x ^ (x >>> 13), 3266489909)) >>> 0) / 4294967296; }
+
+  const props = {
+    spool(c) {
+      let s = `<ellipse cx="0" cy="36" rx="30" ry="6" fill="#3a2418" opacity=".12"/>`;
+      s += `<rect x="-25" y="-34" width="50" height="9" rx="3" fill="#dcc09a" stroke="#a9845a"/><rect x="-25" y="25" width="50" height="9" rx="3" fill="#d2b48c" stroke="#a9845a"/>`;
+      s += `<rect x="-18" y="-25" width="36" height="50" fill="${c}"/>`;
+      for (let y = -22; y < 25; y += 4) s += `<path d="M-18 ${y}h36" stroke="#000" stroke-opacity=".09"/>`;
+      s += `<rect x="-18" y="-25" width="12" height="50" fill="#fff" opacity=".18"/>`;
+      s += `<path d="M18 4c26 4 40 30 74 22" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+      return s;
+    },
+    scissors() {
+      const g = '#c9a25c';
+      return `<g stroke="${g}" stroke-linecap="round" fill="none"><circle cx="-11" cy="0" r="10" stroke-width="3.5"/><circle cx="11" cy="0" r="10" stroke-width="3.5"/>
+        <path d="M-5 9 3 78M5 9-3 78" stroke-width="4.5"/></g><circle cx="0" cy="22" r="2.6" fill="#8b6f4e"/>
+        <path d="M-5 9 3 78" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>`;
+    },
+    sprig() {
+      let s = `<path d="M0 0C10 -40 6 -80 22 -120M8 -50c-14 -10 -20 -24 -22 -40M14 -86c10 -6 16 -16 18 -30" fill="none" stroke="#8d8a66" stroke-width="1.6"/>`;
+      [[22, -122], [-14, -92], [32, -118], [18, -104], [-8, -78], [28, -96]].forEach(([x, y], i) => {
+        s += `<ellipse cx="${x}" cy="${y}" rx="4" ry="6.5" fill="${i % 2 ? '#c7a3b6' : '#b28aa4'}" transform="rotate(${i * 25 - 30} ${x} ${y})"/>`;
+      });
+      [[4, -30, -40], [12, -62, 35], [2, -100, -30]].forEach(([x, y, r]) => (s += `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="9" fill="#a5a983" transform="rotate(${r} ${x} ${y})"/>`));
+      return s;
+    },
+    pins() {
+      return [-14, 0, 14].map((x, i) => `<path d="M${x} 0l${6 - i * 6} 46" stroke="#a7a9ad" stroke-width="1.6"/><circle cx="${x}" cy="0" r="5" fill="${['#f4efe7', '#d9b3a8', '#f4efe7'][i]}" stroke="#bfb4a6"/><circle cx="${x - 1.6}" cy="-1.6" r="1.4" fill="#fff"/>`).join('');
+    },
+    tape() {
+      const d = 'M0 0C60 -30 140 30 230 0S360 -20 420 10';
+      return `<path d="${d}" fill="none" stroke="#f1e3c4" stroke-width="18" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9b38a" stroke-width="18" stroke-opacity=".25" stroke-dasharray="1 7"/><path d="${d}" fill="none" stroke="#8b6f4e" stroke-width="7" stroke-dasharray="1 4" stroke-opacity=".45"/>`;
+    },
+    buttons() {
+      return [[0, 0, 13, '#f3ece2'], [30, 10, 10, '#d9b3a8'], [12, 30, 8, '#c8d3c0']].map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#b9ab98"/><circle cx="${x}" cy="${y}" r="${r * .62}" fill="none" stroke="#000" stroke-opacity=".08"/>${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .25}" cy="${y + b * r * .25}" r="${r * .1}" fill="#8b7a66"/>`).join('')}`).join('');
+    },
+    hoop() {
+      return `<circle cx="0" cy="0" r="62" fill="none" stroke="url(#wood)" stroke-width="9"/><circle cx="0" cy="0" r="62" fill="none" stroke="#9a7349" stroke-width="1"/><rect x="-7" y="-76" width="14" height="14" rx="3" fill="url(#wood)" stroke="#9a7349"/>`;
+    },
+  };
+  /** Retal de tela con borde de tijera dentada. */
+  function pinkedSwatch(fabricId, w, h) {
+    const t = 7;
+    let d = `M0 0`;
+    for (let x = 0; x < w; x += t * 2) d += `L${x + t} ${-t * .8}L${Math.min(x + t * 2, w)} 0`;
+    for (let y = 0; y < h; y += t * 2) d += `L${w + t * .8} ${y + t}L${w} ${Math.min(y + t * 2, h)}`;
+    for (let x = w; x > 0; x -= t * 2) d += `L${x - t} ${h + t * .8}L${Math.max(x - t * 2, 0)} ${h}`;
+    for (let y = h; y > 0; y -= t * 2) d += `L${-t * .8} ${y - t}L0 ${Math.max(y - t * 2, 0)}`;
+    d += 'Z';
+    return `<path d="${d}" fill="#3a2418" opacity=".12" transform="translate(4 6)"/><path d="${d}" fill="${F(fabricId)}"/><path d="${d}" fill="url(#shade-v)"/>`;
+  }
+
+  /**
+   * items: [{ product, cfg, x, y, w, rot }] en coordenadas de la escena.
+   * opts: { w, h, seed, props: ['spool', ...] | number, swatch: fabricId, light: true }
+   */
+  function scene(items, opts = {}) {
+    const W = opts.w || 400, H = opts.h || 500;
+    const r = rng(opts.seed || items.map((i) => i.product.id).join());
+    const bg = opts.bg || SCENE_BG[Math.floor(r() * SCENE_BG.length)];
+    let s = `<rect width="${W}" height="${H}" fill="${bg}"/><rect width="${W}" height="${H}" fill="url(#sc-linen)"/>`;
+    // sombras de persiana (luz de ventana)
+    s += `<g opacity=".07" filter="url(#sc-blur)" fill="#3a2418">${[0, 1, 2].map((i) => `<rect x="${W * (.15 + i * .22)}" y="-40" width="${W * .08}" height="${H * 1.4}" transform="skewX(-28)"/>`).join('')}</g>`;
+    // retal de la tela debajo del producto
+    if (opts.swatch) {
+      const sw = Math.min(W, H) * .42;
+      s += `<g transform="translate(${W * (r() > .5 ? .56 : .08)} ${H * .58}) rotate(${-14 + r() * 10})">${pinkedSwatch(opts.swatch, sw, sw * .7)}</g>`;
+    }
+    // objetos de taller
+    const names = Array.isArray(opts.props) ? opts.props : ['spool', 'scissors', 'sprig', 'pins', 'buttons', 'tape'].sort(() => r() - .5).slice(0, opts.props ?? 3);
+    const spots = [[.12, .14, 1], [.86, .2, 1], [.1, .86, 1], [.88, .84, 1], [.5, .06, 1]].sort(() => r() - .5);
+    names.forEach((n, i) => {
+      const [px, py] = spots[i % spots.length];
+      const k = Math.min(W, H) / 420 * (n === 'tape' ? .9 : 1.35);
+      const x = n === 'tape' ? -20 : W * px, y = n === 'tape' ? H * (py > .5 ? .93 : .1) : H * py;
+      s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(r() * 70 - 35).toFixed(1)}) scale(${k.toFixed(3)})">${props[n](THREADS[Math.floor(r() * THREADS.length)])}</g>`;
+    });
+    // productos
+    items.forEach((it) => {
+      const w = it.w || W * .8, h = w * .8;
+      const x = (it.x ?? W / 2) - w / 2, y = (it.y ?? H / 2) - h / 2;
+      s += `<g transform="rotate(${it.rot || 0} ${x + w / 2} ${y + h / 2})"><svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="0 0 400 320" overflow="visible">${renderBody(it.product, it.cfg || {})}</svg></g>`;
+    });
+    // luz
+    s += `<rect width="${W}" height="${H}" fill="url(#sc-light)"/><rect width="${W}" height="${H}" fill="url(#sc-vignette)"/>`;
+    const label = escapeXml(opts.label || items.map((i) => i.product.name).join(', '));
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
+  }
+
+  /** Sello circular con texto (p. ej. «Edición limitada»). */
+  function stamp(text, id) {
+    const pid = `stamp-${id || ++uid}`;
+    return `<svg viewBox="0 0 160 160" aria-hidden="true" class="stamp-svg"><defs><path id="${pid}" d="M80 80m-58 0a58 58 0 1 1 116 0a58 58 0 1 1-116 0"/></defs>
+      <circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="80" cy="80" r="44" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+      <text class="stamp-text" font-size="13" letter-spacing="3.2" fill="currentColor"><textPath href="#${pid}">${escapeXml(text)}</textPath></text>
+      <g transform="translate(80 80) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="-7" cy="-8" r="5"/><circle cx="-7" cy="8" r="5"/><path d="M-3-5 12 7M-3 5 12-7"/></g></svg>`;
   }
 
   function swatch(fabricId) {
     return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="${F(fabricId)}"/><circle cx="20" cy="20" r="19" fill="url(#shade-r)"/></svg>`;
   }
+  /** Muestra de tela rectangular (para el muestrario). */
+  function fabricCard(fabricId) {
+    return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="${F(fabricId)}"/><rect width="120" height="90" fill="url(#shade-v)"/></svg>`;
+  }
 
-  window.DetallarteArt = { injectDefs, render, swatch, escapeXml };
+  window.DetallarteArt = { injectDefs, render, renderBody, scene, stamp, swatch, fabricCard, escapeXml };
 })();
