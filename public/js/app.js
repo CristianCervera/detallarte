@@ -88,6 +88,7 @@
     const { parts, query } = parseHash();
     const app = $('#app');
     let view;
+    if (pvObserver) { pvObserver.disconnect(); pvObserver = null; }
     if (!parts.length || parts[0] === 'inicio') view = viewHome();
     else if (parts[0] === 'coleccion' && collection(parts[1])) view = viewCollection(parts[1]);
     else if (parts[0] === 'producto' && product(parts[1])) view = viewProduct(parts[1], query);
@@ -311,9 +312,13 @@
     <div class="container product-page">
       <nav class="crumbs" aria-label="Migas de pan"><a href="#/">Inicio</a> / <a href="#/coleccion/${c.id}">${esc(c.name)}</a> / <a href="#/coleccion/${c.id}?s=${p.line}">${esc(lineOf(p).name)}</a> / <span>${esc(p.name)}</span></nav>
       <div class="pp-grid">
-        <div class="pp-preview">
-          <div class="preview-stage" id="preview" aria-live="polite"></div>
-          <p class="preview-caption" id="preview-caption"></p>
+        <div class="pp-preview" id="pp-preview">
+          <div class="preview-stage" id="preview"></div>
+          <div class="preview-bar">
+            <p class="preview-caption" id="preview-caption" aria-live="polite"></p>
+            <span class="preview-price" id="preview-price"></span>
+            <button type="button" class="preview-toggle" id="preview-toggle" aria-controls="preview" aria-expanded="true">Reducir</button>
+          </div>
           <p class="preview-note">Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.</p>
         </div>
         <div class="pp-info">
@@ -395,6 +400,7 @@
       $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `<strong>${esc(f.name)}</strong> · ${statusLabel(f.status)}`; });
       const u = unitPrice(item);
       $('#unit-price', root).textContent = money(u);
+      $('#preview-price', root).textContent = money(u * st.qty);
       const extras = [];
       const ec = embroideryCost(p, item.embroidery);
       if (ec) extras.push(`bordado ${money(ec)}`);
@@ -409,6 +415,7 @@
       html,
       mount(root) {
         const form = $('#configurator', root);
+        setupStickyPreview(root);
         form.addEventListener('click', (e) => {
           const sw = e.target.closest('.swatch');
           if (sw && !sw.disabled) {
@@ -458,6 +465,31 @@
         refresh(root);
       },
     };
+  }
+
+  /* Vista previa fija en móvil: tamaño ampliado/reducido y altura para los scroll-margin */
+  const PV_KEY = 'detallarte-preview-mini';
+  let pvObserver = null;
+  function setupStickyPreview(root) {
+    const pv = $('#pp-preview', root);
+    const btn = $('#preview-toggle', root);
+    const setMini = (mini) => {
+      pv.classList.toggle('mini', mini);
+      btn.textContent = mini ? 'Ampliar' : 'Reducir';
+      btn.setAttribute('aria-expanded', !mini);
+    };
+    let mini = false;
+    try { mini = localStorage.getItem(PV_KEY) === '1'; } catch (e) { /* sin almacenamiento */ }
+    setMini(mini);
+    btn.addEventListener('click', () => {
+      mini = !pv.classList.contains('mini');
+      setMini(mini);
+      try { localStorage.setItem(PV_KEY, mini ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    });
+    if ('ResizeObserver' in window) {
+      pvObserver = new ResizeObserver(() => document.documentElement.style.setProperty('--pv-h', pv.offsetHeight + 'px'));
+      pvObserver.observe(pv);
+    }
   }
 
   function miniCharm(ch) {
@@ -831,6 +863,10 @@
       $('.nav-toggle').setAttribute('aria-expanded', open);
     });
     $('#year').textContent = new Date().getFullYear();
+    const header = $('.site-header');
+    const setHeaderH = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+    setHeaderH();
+    if ('ResizeObserver' in window) new ResizeObserver(setHeaderH).observe(header);
     window.addEventListener('hashchange', router);
     updateBadge();
     router();
