@@ -561,6 +561,7 @@
     stone: ['#ebe8e3', '#e0dcd5', '#d3cdc4'],
     blush: ['#f3e9e4', '#eadcd5', '#dfcdc4'],
     sage: ['#e8ebe3', '#dde2d6', '#cfd5c6'],
+    sand: ['#f2ece4', '#eae2d7', '#ddd2c4'],
   };
   /** Fotografía de estudio: fondo continuo, luz cenital suave, sin atrezo. */
   function studio(items, opts) {

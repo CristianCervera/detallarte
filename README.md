@@ -13,6 +13,8 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
   2. Bordado: hasta 3 iniciales bordadas a mano (+4 € por inicial), con estilo de letra y color de hilo, y vista previa simulada. En «Nombre de bebé bordado» se borda el nombre completo.
   3. Accesorios y charms: se ven colgando en la vista previa.
   4. Ficha técnica con medidas.
+- **Buscador** de productos (icono de lupa) y, en cada colección, **filtro por línea y orden por precio**.
+- **«Lo quiero ya»** en cada ficha: añade la pieza y abre directamente el formulario del encargo.
 - **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento** en el artículo de menor precio.
 - **«¡Lo quiero!»**: abre un formulario con los datos de contacto. Al enviarlo, llega a Detallarte un **email con la configuración exacta del encargo** (referencia, telas, bordado, charms, cantidades, precios y descuento). **No se procesan pagos.**
 
@@ -65,7 +67,7 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 
 ## Fotografías
 
-Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: cada producto con su tela, bordado y charms sobre un fondo continuo (marfil, piedra, rubor o salvia según la colección). Cuando tengas fotos reales:
+Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: cada producto con su tela, bordado y charms sobre un fondo continuo color arena. Cuando tengas fotos reales:
 
 - **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; horizontal 16:9 para la portada, vertical 4:5 para las colecciones y el taller.
 - **Productos:** añade `photos` al producto en `public/js/data.js`, una por tela (ver el comentario al principio del archivo). La foto se muestra en las tarjetas; en la ficha, la vista previa personalizada sigue funcionando.

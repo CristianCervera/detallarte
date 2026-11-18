@@ -44,6 +44,11 @@
     sparkle: '<path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5ZM18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     arrow: '<path d="M4 12h15M14 6.5 19.5 12 14 17.5"/>',
+    shield: '<path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+    filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    sort: '<path d="M8 4v16M4.5 16.5 8 20l3.5-3.5M16 20V4M12.5 7.5 16 4l3.5 3.5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
     arrowLeft: '<path d="M20 12H5M10 6.5 4.5 12 10 17.5"/>',
     arrowDown: '<path d="M12 4v15M6.5 14 12 19.5l5.5-5.5"/>',
     needle: '<path d="M4 20 18.5 5.5"/><ellipse cx="19.2" cy="4.8" rx="1.2" ry="2.4" transform="rotate(45 19.2 4.8)"/><path d="M19 5c3 4-6 6-3 11s-8 4-10 1"/>',
@@ -118,7 +123,7 @@
     let view;
     if (pvObserver) { pvObserver.disconnect(); pvObserver = null; }
     if (!parts.length || parts[0] === 'inicio') view = viewHome();
-    else if (parts[0] === 'coleccion' && collection(parts[1])) view = viewCollection(parts[1]);
+    else if (parts[0] === 'coleccion' && collection(parts[1])) view = viewCollection(parts[1], query);
     else if (parts[0] === 'producto' && product(parts[1])) view = viewProduct(parts[1], query);
     else if (parts[0] === 'encargo') view = viewPack();
     else view = viewNotFound();
@@ -138,37 +143,32 @@
   }
 
   /* ===================== COMPONENTES ===================== */
-  const pad = (n) => String(n).padStart(2, '0');
   const arrow = () => icon('arrow');
-  const TONE = { 'mum-beauty': 'blush', baby: 'ivory', extras: 'sage', special: 'stone' };
 
   /** Foto real del sitio (config.photos[clave]) o, si no hay, la imagen provisional. */
   function sitePhoto(key, fallback, alt = '') {
     const src = CFG.photos && CFG.photos[key];
-    return src ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : fallback;
+    return src ? `<img class="photo" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : fallback;
   }
   /** Foto real del producto para esa tela o foto de estudio provisional. */
   function productImage(p, cfg, opts = {}) {
     const photo = p.photos && p.photos[cfg.fabrics[0]];
     if (photo && !(cfg.embroidery && cfg.embroidery.text) && !(cfg.charms && cfg.charms.length)) {
-      return `<img src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
+      return `<img class="photo" src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
     }
     const W = opts.w || 400, H = opts.h || 500;
-    return Art.scene([{ product: p, cfg, w: opts.pw || W * 1.02, x: W / 2, y: opts.py || H * .5 }],
-      { studio: true, tone: opts.tone || TONE[p.collection], w: W, h: H, label: p.name });
+    return Art.scene([{ product: p, cfg, w: opts.pw || W * .95, x: W / 2, y: opts.py || H * .5 }], { studio: true, tone: 'sand', w: W, h: H, label: p.name });
   }
   function productCard(p, i = 0) {
     const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
-    return `<a class="p-card reveal" href="#/producto/${p.id}">
-      <div class="p-media ratio-45">${productImage(p, { fabrics: fab })}<span class="p-cta">Personalizar</span></div>
-      <div class="p-info">
-        <div><p class="p-line">${esc(lineOf(p).name.replace('Detallarte ', ''))}</p><h3>${esc(p.name)}</h3></div>
-        <span class="p-price">${money(p.price)}</span>
-      </div>
+    return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
+      <div class="p-media">${productImage(p, { fabrics: fab })}<span class="p-quick">Personalizar</span></div>
+      <h3>${esc(p.name)}</h3>
+      <p class="p-price">${money(p.price)}</p>
     </a>`;
   }
   function notice(extra = '') {
-    return `<div class="notice ${extra}" role="note"><span class="label">Ediciones limitadas</span><p>Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
+    return `<div class="notice ${extra}" role="note">${icon('scissors')}<p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
   }
   function crumbs(list) {
     return `<nav class="crumbs" aria-label="Migas de pan">${list.map(([label, href], i) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`) + (i < list.length - 1 ? '<span class="sep" aria-hidden="true">/</span>' : '')).join('')}</nav>`;
@@ -176,135 +176,129 @@
   function statusLabel(s) {
     return { disponible: 'Disponible', ultimos: 'Últimos metros', agotada: 'Agotada' }[s];
   }
-
-  /* Composiciones de estudio por colección (imágenes provisionales) */
-  const COLL_SCENES = {
-    'mum-beauty': [['beauty-cuadrado', 'muselina-rosa', { text: 'AM', font: 'serif', thread: 'blanco' }, -.16, -.05, .46, -3], ['hairgo-planchas', 'vichy-salvia', null, .17, .17, .44, 4]],
-    baby: [['bloom-saco', 'liberty-floral', null, -.1, -.02, .52, 0], ['calm-neceser', 'vichy-rosa', { text: 'L', font: 'script', thread: 'blanco' }, .22, .2, .3, 6]],
-    extras: [['toalla-cloud', 'seersucker-celeste', { text: 'H', font: 'script', thread: 'azul' }, -.13, -.04, .46, -3], ['babita-bloom', 'cerezas', null, .2, .18, .32, 5]],
-    special: [['cruz-grande', 'lino-natural', { text: 'A', font: 'script', thread: 'dorado' }, -.14, -.04, .42, 0], ['porta-anillos', 'muselina-rosa', { text: 'C&J', font: 'serif', thread: 'dorado' }, .18, .16, .32, 4]],
-  };
-  /** Composición de una colección para un lienzo W×H (posiciones relativas al centro). */
-  function collScene(id, W, H, k = 1) {
-    const base = Math.min(W, H * 1.25);
-    const items = COLL_SCENES[id].map(([pid, fab, emb, dx, dy, s, rot]) => ({ product: product(pid), cfg: { fabrics: [fab, 'topitos-crema'], embroidery: emb }, x: W / 2 + dx * base * k, y: H * (H > W ? .44 : .5) + dy * base * k, w: s * base * k * 1.35, rot }));
-    return sitePhoto(id, Art.scene(items, { studio: true, tone: TONE[id], w: W, h: H, label: collection(id).name }), collection(id).name);
+  function panelHead(title, link, linkLabel = 'Ver todo') {
+    return `<div class="panel-head"><h2>${title}</h2>${link ? `<a class="link-more" href="${link}">${linkLabel} ${arrow()}</a>` : ''}</div>`;
   }
+  /* Garantías (cabecera de portada y pie) */
+  const TRUST = [
+    ['needle', 'Hecho a mano', 'Pieza a pieza, en el taller'],
+    ['scissors', 'Edición limitada', 'Sujeta a disponibilidad de telas'],
+    ['shield', 'Sin pago online', 'Confirmamos cada encargo por email'],
+    ['chat', 'Atención personal', 'Te asesoramos en tu encargo'],
+  ];
+  const trustList = (n, cls) => `<ul class="${cls}">${TRUST.slice(0, n).map(([ic, t, s]) => `<li>${icon(ic)}<span><strong>${t}</strong><small>${s}</small></span></li>`).join('')}</ul>`;
+  /* Pieza representativa de cada colección */
+  const COLL_PICK = { 'mum-beauty': ['beauty-cuadrado', 'muselina-rosa'], baby: ['bloom-saco', 'liberty-floral'], extras: ['babita-bloom', 'cerezas'], special: ['cruz-grande', 'lino-natural'] };
+  const collImg = (id, W = 400, H = 400) => sitePhoto(id, Art.scene([{ product: product(COLL_PICK[id][0]), cfg: { fabrics: [COLL_PICK[id][1], 'topitos-crema'] }, x: W / 2, y: H * .52, w: W * .9 }], { studio: true, tone: 'sand', w: W, h: H, label: collection(id).name }), collection(id).name);
+  /* Sombra de ramas sobre la portada (luz de ventana) */
+  const leafShadow = `<svg class="leaf-shadow" viewBox="0 0 300 300" aria-hidden="true"><defs><filter id="lf-blur"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#lf-blur)" fill="#3b2a1d"><path d="M300 20C230 60 180 110 120 200" stroke="#3b2a1d" stroke-width="5" fill="none"/>${[[262, 44, -30], [232, 66, 20], [205, 92, -40], [180, 120, 15], [158, 148, -35], [140, 176, 25], [250, 82, 60], [196, 70, -70], [214, 128, 70], [168, 100, -80]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="8" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g></svg>`;
 
   /* ===================== INICIO ===================== */
   function viewHome() {
-    const heroItems = (W, H, cx, k) => [
-      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: cx, y: H * .44, w: 520 * k },
-      { product: product('bloom-neceser'), cfg: { fabrics: ['liberty-floral'] }, x: cx + 250 * k, y: H * .74, w: 280 * k, rot: 4 },
-      { product: product('babita-bloom'), cfg: { fabrics: ['cerezas'] }, x: cx - 40 * k, y: H * .8, w: 220 * k, rot: -6 },
-    ];
-    const heroDesk = Art.scene(heroItems(1600, 900, 1170, 1), { studio: true, tone: 'ivory', w: 1600, h: 900, label: 'Bolso, neceser y babita Detallarte' });
-    const heroMob = Art.scene(heroItems(800, 1000, 380, 1), { studio: true, tone: 'ivory', w: 800, h: 1000, label: 'Bolso, neceser y babita Detallarte' });
-
-    const index = DATA.collections.map((c, i) => `<a class="index-item i${i} reveal" href="#/coleccion/${c.id}">
-        <div class="index-media">${collScene(c.id, i === 3 ? 700 : 560, i === 3 ? 560 : 700)}</div>
-        <div class="index-cap"><span class="num">${pad(i + 1)}</span><div><h3>${esc(c.name)}</h3><p>${esc(c.tagline)}</p></div><span class="index-go">${arrow()}</span></div>
-      </a>`).join('');
-
-    const picks = ['bloom-bolso', 'essential-neceser-carro', 'dream-saco', 'toalla-cloud', 'beauty-cuadrado', 'cambiador-bloom', 'funda-soul', 'babita-bloom'].map((id, i) => productCard(product(id), i * 2)).join('');
-
+    const hero = sitePhoto('hero', Art.scene([
+      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: 330, y: 330, w: 520 },
+      { product: product('babita-bloom'), cfg: { fabrics: ['cerezas'] }, x: 180, y: 600, w: 230, rot: -8 },
+    ], { studio: true, tone: 'sand', w: 640, h: 760, label: 'Bolso para carro y babita Detallarte' }), 'Detallarte');
+    const trend = product('bloom-bolso');
+    const cats = DATA.collections.map((c) => `<a class="cat reveal" href="#/coleccion/${c.id}"><span class="cat-img">${collImg(c.id)}</span><span class="cat-name">${esc(c.name)}</span></a>`).join('');
+    const arrivals = ['bloom-bolso', 'essential-neceser-carro', 'dream-saco', 'toalla-cloud'].map((id, i) => productCard(product(id), i * 2)).join('');
+    const more = ['beauty-cuadrado', 'cambiador-bloom', 'funda-soul', 'babita-bloom'].map((id, i) => productCard(product(id), i * 2 + 1)).join('');
     const fabrics = DATA.fabrics.map((f) => `<li class="fabric status-${f.status} reveal"><span class="fabric-sw">${Art.fabricCard(f.id)}</span><span class="fabric-name">${esc(f.name)}</span><span class="fabric-st">${statusLabel(f.status)}</span></li>`).join('');
-
-    const atelier = sitePhoto('taller', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 400, y: 480, w: 600 }], { studio: true, tone: 'stone', w: 800, h: 1000, label: 'Nombre bordado en bastidor' }), 'El taller');
+    const atelier = sitePhoto('taller', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: 'Nombre bordado en bastidor' }), 'El taller');
 
     const html = `
-    <section class="hero-ed">
-      <div class="hero-media"><span class="only-desk">${sitePhoto('hero', heroDesk, 'Detallarte')}</span><span class="only-mob">${sitePhoto('hero', heroMob, 'Detallarte')}</span></div>
-      <div class="hero-cap container">
-        <p class="label">Colección ${new Date().getFullYear()} <span aria-hidden="true">—</span> Edición limitada</p>
-        <h1>Hecho a mano,<br><em>hecho para durar.</em></h1>
-        <div class="hero-actions">
-          <a class="btn" href="#/?s=colecciones">Descubrir la colección</a>
-          <a class="link-ed" href="#/?s=como-funciona">Cómo encargar</a>
+    <section class="container hero-wrap">
+      <div class="hero-panel">
+        <div class="hero-copy reveal">
+          <p class="label">Nueva colección ${new Date().getFullYear()}</p>
+          <h1>Cosido a mano, pensado para durar.</h1>
+          <p class="lead">Neceseres, sacos y bolsos para bebés, mamás y días especiales. Elige la tela, borda sus iniciales y crea tu pack con un ${CFG.pack.discountPercent} % de descuento.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#/?s=colecciones">Ver colecciones</a>
+            <a class="btn btn-ghost" href="#/?s=como-funciona">Cómo encargar</a>
+          </div>
+          ${trustList(3, 'trust-mini')}
+        </div>
+        <div class="hero-media">${hero}${leafShadow}</div>
+        <a class="trend-card reveal" href="#/producto/${trend.id}">
+          <span class="trend-img">${Art.render(trend, { fabrics: ['liberty-floral'] })}</span>
+          <span class="trend-txt"><small>Lo más pedido</small><strong>${esc(trend.name)}</strong><em>${money(trend.price)}</em><span class="trend-go">Personalizar ${arrow()}</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="container section-sm" id="colecciones">
+      ${panelHead('Colecciones')}
+      <div class="cats">${cats}</div>
+    </section>
+
+    <section class="container section-sm">
+      <div class="panel">
+        ${panelHead('Novedades', '#/coleccion/baby')}
+        <div class="p-grid">${arrivals}</div>
+      </div>
+    </section>
+
+    <section class="container section-sm" id="taller">
+      <div class="split">
+        <div class="split-media reveal">${atelier}</div>
+        <div class="split-copy reveal">
+          <p class="label">El taller</p>
+          <h2>Una aguja, un hilo y todo el tiempo que haga falta.</h2>
+          <p>Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y vuestras.</p>
+          <p>Cortamos, cosemos y bordamos cada pieza a mano, en tiradas cortas de telas escogidas una a una. Cuando una tela se termina, la pieza no vuelve.</p>
+          <a class="btn btn-ghost" href="#/?s=contacto">Escríbenos</a>
         </div>
       </div>
     </section>
 
-    <section class="manifesto container reveal">
-      <p class="label">Detallarte Handmade</p>
-      <p class="statement">Piezas cosidas a mano, <em>una a una</em>, para bebés, mamás y los días que se recuerdan. Trabajamos en tiradas cortas: cuando una tela se termina, la pieza no vuelve.</p>
-      <a class="link-ed" href="#/?s=taller">Conoce el taller</a>
-    </section>
-
-    <section class="section" id="colecciones">
-      <div class="container">
-        <header class="sec-head reveal"><p class="label">Colecciones</p><h2>Cuatro colecciones</h2></header>
-        <div class="index-grid">${index}</div>
+    <section class="container section-sm">
+      <div class="panel">
+        ${panelHead('Para ti y para regalar', '#/coleccion/mum-beauty')}
+        <div class="p-grid">${more}</div>
       </div>
     </section>
 
-    <section class="section section-soft">
-      <div class="container">
-        <header class="sec-head sec-head-row reveal"><div><p class="label">Selección</p><h2>Piezas de la temporada</h2></div>
-          <div class="strip-nav"><button type="button" class="round-btn" data-strip="-1" aria-label="Anteriores">${icon('arrowLeft')}</button><button type="button" class="round-btn" data-strip="1" aria-label="Siguientes">${arrow()}</button></div></header>
-      </div>
-      <div class="strip" id="strip" tabindex="0" aria-label="Piezas de la temporada">${picks}</div>
+    <section class="container section-sm" id="como-funciona">
+      ${panelHead('Cómo encargar')}
+      <ol class="steps">
+        <li class="reveal"><span class="step-ico">${icon('heart')}</span><span class="step-n">01</span><h3>Elige</h3><p>Recorre las colecciones y escoge tus piezas.</p></li>
+        <li class="reveal"><span class="step-ico">${icon('needle')}</span><span class="step-n">02</span><h3>Personaliza</h3><p>Tela, iniciales bordadas y charms, con vista previa al momento.</p></li>
+        <li class="reveal"><span class="step-ico">${icon('gift')}</span><span class="step-n">03</span><h3>Crea tu pack</h3><p>Combina colecciones y te aplicamos un ${CFG.pack.discountPercent} % de descuento.</p></li>
+        <li class="reveal"><span class="step-ico">${icon('mail')}</span><span class="step-n">04</span><h3>¡Lo quiero!</h3><p>Sin pagos en la web: te escribimos para confirmar telas, plazos y envío.</p></li>
+      </ol>
     </section>
 
-    <section class="split" id="taller">
-      <div class="split-media reveal">${atelier}</div>
-      <div class="split-copy reveal">
-        <p class="label">El taller</p>
-        <h2>Una aguja, un hilo <em>y todo el tiempo</em> que haga falta.</h2>
-        <p>Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y, sobre todo, vuestras.</p>
-        <p>Cortamos, cosemos y bordamos cada pieza a mano. Las telas se eligen una a una y se trabajan en pocos metros; por eso cada colección es, por definición, limitada.</p>
-        <dl class="facts">
-          <div><dt>01</dt><dd>Algodón, lino y muselina seleccionados</dd></div>
-          <div><dt>02</dt><dd>Iniciales bordadas a mano, puntada a puntada</dd></div>
-          <div><dt>03</dt><dd>Atención personal en cada encargo</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section class="section" id="como-funciona">
-      <div class="container">
-        <header class="sec-head reveal"><p class="label">Cómo encargar</p><h2>Sin pagos en la web. <em>Con atención personal.</em></h2></header>
-        <ol class="steps-ed">
-          <li class="reveal"><span class="num">01</span><h3>Elige</h3><p>Recorre las colecciones y quédate con las piezas que te enamoren.</p></li>
-          <li class="reveal"><span class="num">02</span><h3>Personaliza</h3><p>Tela, iniciales bordadas a mano y charms, con vista previa al momento.</p></li>
-          <li class="reveal"><span class="num">03</span><h3>Crea tu pack</h3><p>Combina piezas de cualquier colección: te aplicamos un ${CFG.pack.discountPercent} % de descuento.</p></li>
-          <li class="reveal"><span class="num">04</span><h3>¡Lo quiero!</h3><p>Recibimos tu encargo y te escribimos para confirmar telas, plazos y envío.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section section-soft" id="telas">
-      <div class="container">
-        <header class="sec-head sec-head-row reveal"><div><p class="label">Las telas</p><h2>Temporada ${new Date().getFullYear()}</h2></div>
-          <p class="sec-note">Pocos metros de cada tela. Cuando se agota, no vuelve: la disponibilidad se confirma al revisar tu encargo.</p></header>
+    <section class="container section-sm" id="telas">
+      <div class="panel">
+        <div class="panel-head"><h2>Telas de temporada</h2><p class="panel-note">Pocos metros de cada tela. Cuando se agota, no vuelve.</p></div>
         <ul class="fabric-grid">${fabrics}</ul>
       </div>
     </section>
 
-    <section class="section" id="instagram">
-      <div class="container">
-        <header class="sec-head sec-head-row reveal"><div><p class="label">Instagram</p><h2>@${esc(CFG.instagram.user)}</h2></div>
-          <a class="link-ed" href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">Seguir</a></header>
-        <div class="ig-grid" id="ig-grid"><p class="muted">Cargando publicaciones…</p></div>
-      </div>
+    <section class="container section-sm" id="instagram">
+      ${panelHead('@' + esc(CFG.instagram.user), `https://instagram.com/${encodeURIComponent(CFG.instagram.user)}`, 'Seguir')}
+      <div class="ig-grid" id="ig-grid"><p class="muted">Cargando publicaciones…</p></div>
     </section>
 
-    <section class="section section-soft" id="contacto">
-      <div class="container contact">
+    <section class="container section-sm" id="contacto">
+      <div class="panel contact">
         <div class="reveal">
           <p class="label">Contacto</p>
-          <h2>Hablemos de <em>tu encargo</em></h2>
+          <h2>Hablemos de tu encargo</h2>
           <p class="lead">¿Una idea, un evento o dudas sobre una tela? Escríbenos y te responderemos personalmente.</p>
-          <dl class="contact-list">
-            <div><dt>Email</dt><dd><a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></dd></div>
-            <div><dt>Instagram</dt><dd><a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></dd></div>
-            ${CFG.contact.whatsapp ? `<div><dt>WhatsApp</dt><dd><a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">Escribir</a></dd></div>` : ''}
-            <div><dt>Taller</dt><dd>${esc(CFG.contact.location)}</dd></div>
-          </dl>
+          <ul class="contact-list">
+            <li>${icon('mail')}<a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
+            <li>${icon('instagram')}<a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
+            ${CFG.contact.whatsapp ? `<li>${icon('chat')}<a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
+            <li>${icon('pin')}<span>${esc(CFG.contact.location)}</span></li>
+          </ul>
         </div>
-        <form class="form form-line reveal" id="contact-form" novalidate>
-          <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
-          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
+        <form class="form reveal" id="contact-form" novalidate>
+          <div class="form-row">
+            <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
+            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
+          </div>
           <div class="field"><label for="c-msg">Mensaje</label><textarea id="c-msg" name="mensaje" rows="4" required></textarea></div>
           <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use estos datos para responder a mi consulta.</label>
           <button class="btn" type="submit">Enviar mensaje</button>
@@ -319,41 +313,55 @@
         loadInstagram($('#ig-grid', root));
         $('#contact-form', root).addEventListener('submit', onContactSubmit);
         nextOnEnter($('#contact-form', root));
-        const strip = $('#strip', root);
-        $$('[data-strip]', root).forEach((b) => b.addEventListener('click', () => {
-          const card = $('.p-card', strip);
-          strip.scrollBy({ left: +b.dataset.strip * (card ? card.offsetWidth + 24 : 300) * 2, behavior: 'smooth' });
-        }));
       },
     };
   }
 
-  /* ===================== COLECCIÓN ===================== */
-  function viewCollection(id) {
+  /* ===================== COLECCIÓN (tienda con filtro y orden) ===================== */
+  function viewCollection(id, query) {
     const c = collection(id);
-    const ci = DATA.collections.indexOf(c) + 1;
-    let idx = 0;
-    const lines = c.lines.map((l) => {
-      if (l.comingSoon) {
-        return `<section class="line reveal" id="${l.id}"><header class="line-head"><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p><span class="count">Próximamente</span></header>
-          <div class="coming-soon"><p class="label">En preparación</p><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, escríbenos y te avisaremos en cuanto esté lista.</p>
-          <a class="link-ed" href="#/?s=contacto">Avisadme</a></div></section>`;
-      }
-      const ps = DATA.products.filter((p) => p.line === l.id);
-      return `<section class="line" id="${l.id}"><header class="line-head reveal"><h2>${esc(l.name)}</h2><p>${esc(l.desc)}</p><span class="count">${ps.length} ${ps.length === 1 ? 'pieza' : 'piezas'}</span></header>
-        <div class="p-grid">${ps.map((p) => productCard(p, idx++)).join('')}</div></section>`;
-    }).join('');
-    const tabs = c.lines.map((l) => `<a href="#/coleccion/${id}?s=${l.id}">${esc(l.name.replace('Detallarte ', ''))}</a>`).join('');
+    const all = DATA.products.filter((p) => p.collection === id);
+    const lines = c.lines.filter((l) => !l.comingSoon);
+    const soon = c.lines.filter((l) => l.comingSoon);
+    const pre = query && lines.find((l) => l.id === query.get('s')) ? query.get('s') : 'all';
+    const chips = [['all', 'Todo']].concat(lines.map((l) => [l.id, l.name.replace('Detallarte ', '')]))
+      .map(([v, t]) => `<button type="button" class="chip-filter" data-line="${v}" aria-pressed="${v === pre}">${esc(t)}</button>`).join('');
     return {
       title: c.name,
-      html: `<section class="coll-hero"><div class="container">
+      html: `<section class="container coll-head">
           ${crumbs([['Inicio', '#/'], [c.name]])}
-          <div class="coll-title reveal"><span class="num">${pad(ci)}</span><h1>${esc(c.name)}</h1></div>
-          <p class="lead reveal">${esc(c.intro)}</p>
-          <nav class="tabs" aria-label="Líneas de ${esc(c.name)}">${tabs}</nav>
-        </div></section>
-        <div class="coll-banner reveal"><span class="only-desk">${collScene(id, 1600, 640, .78)}</span><span class="only-mob">${collScene(id, 800, 640, .8)}</span></div>
-        <div class="container">${notice('reveal')}${lines}</div>`,
+          <div class="coll-banner reveal">
+            <div><p class="label">Colección</p><h1>${esc(c.name)}</h1><p class="lead">${esc(c.intro)}</p></div>
+            <div class="coll-banner-img">${collImg(id, 560, 420)}</div>
+          </div>
+        </section>
+        <section class="container">
+          <div class="toolbar">
+            <div class="filters" role="group" aria-label="Filtrar por línea">${icon('filter')}${chips}</div>
+            <label class="sort">${icon('sort')}<span class="sr-only">Ordenar</span>
+              <select id="sort"><option value="rec">Recomendado</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select></label>
+          </div>
+          <p class="result-count" id="count" aria-live="polite"></p>
+          <div class="p-grid shop-grid" id="shop">${all.map((p, i) => productCard(p, i)).join('')}</div>
+          ${soon.map((l) => `<div class="coming-soon reveal">${icon('spool')}<div><strong>${esc(l.name)} · Próximamente</strong><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, te avisamos en cuanto esté lista.</p></div><a class="btn btn-ghost btn-sm" href="#/?s=contacto">Avisadme</a></div>`).join('')}
+          ${notice('reveal')}
+        </section>`,
+      mount(root) {
+        const grid = $('#shop', root);
+        const cards = $$('.p-card', grid);
+        let line = pre, sort = 'rec';
+        const apply = () => {
+          const list = cards.filter((el) => line === 'all' || el.dataset.line === line);
+          const ordered = sort === 'rec' ? list : [...list].sort((a, b) => (sort === 'asc' ? 1 : -1) * (a.dataset.price - b.dataset.price));
+          cards.forEach((el) => { el.hidden = !list.includes(el); });
+          ordered.forEach((el) => grid.appendChild(el));
+          $('#count', root).textContent = `${list.length} ${list.length === 1 ? 'pieza' : 'piezas'}`;
+          $$('.chip-filter', root).forEach((b) => b.setAttribute('aria-pressed', b.dataset.line === line));
+        };
+        $('.filters', root).addEventListener('click', (e) => { const b = e.target.closest('.chip-filter'); if (b) { line = b.dataset.line; apply(); } });
+        $('#sort', root).addEventListener('change', (e) => { sort = e.target.value; apply(); });
+        apply();
+      },
     };
   }
 
@@ -443,6 +451,7 @@
               <div class="qty" role="group" aria-label="Cantidad"><button type="button" data-qty="-1" aria-label="Menos">−</button><output id="qty">${st.qty}</output><button type="button" data-qty="1" aria-label="Más">+</button></div>
               <button class="btn btn-lg" type="submit" id="add-btn">${editing ? 'Guardar cambios' : 'Añadir al encargo'}</button>
             </div>
+            ${editing ? '' : '<button class="btn btn-ghost btn-lg btn-block" type="button" id="buy-now">Lo quiero ya</button>'}
             <p class="pack-hint">${icon('gift')}<span>Combina 2 o más piezas de cualquier colección y te aplicamos un ${CFG.pack.discountPercent} % de descuento automático.</span></p>
           </form>
         </div>
@@ -467,7 +476,7 @@
     function refresh(root) {
       const item = current();
       const cfg = { fabrics: item.fabrics, embroidery: item.embroidery, charms: item.charms.map((x) => byId(DATA.charms, x)) };
-      $('#preview', root).innerHTML = Art.scene([{ product: p, cfg, x: 250, y: 262, w: 400 }], { studio: true, tone: TONE[p.collection], w: 500, h: 540, label: `Vista previa: ${p.name}` });
+      $('#preview', root).innerHTML = Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: `Vista previa: ${p.name}` });
       const fNames = item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
       $('#preview-caption', root).textContent = `${fNames}${item.embroidery ? ` · «${item.embroidery.text}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
       $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
@@ -520,6 +529,13 @@
         });
         $$('.charm-opt input', form).forEach((cb) => cb.addEventListener('change', () => { cb.checked ? st.charms.add(cb.value) : st.charms.delete(cb.value); refresh(root); }));
         $('#notes', form).addEventListener('input', (e) => (st.notes = e.target.value));
+        const buyNow = $('#buy-now', form);
+        if (buyNow) buyNow.addEventListener('click', () => {
+          if (st.embOn && !st.emb.text.trim()) { toast(isName ? 'Escribe el nombre que quieres bordar.' : 'Escribe las iniciales o desactiva el bordado.'); $('#emb-text', form).focus(); return; }
+          pack.add(current());
+          orderAfterRoute = true;
+          location.hash = '#/encargo';
+        });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           if (st.embOn && !st.emb.text.trim()) {
@@ -569,6 +585,7 @@
     return icon(ch.icon);
   }
 
+  let orderAfterRoute = false;
   /* ===================== ENCARGO / PACK ===================== */
   function viewPack() {
     if (!pack.items.length) {
@@ -591,7 +608,7 @@
       const u = unitPrice(it);
       const d = t.discountedUid === it.uid;
       return `<li class="pack-item" data-uid="${it.uid}">
-        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">${Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 255, w: 330 }], { studio: true, tone: TONE[p.collection], w: 400, h: 500 })}</a>
+        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">${Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 255, w: 370 }], { studio: true, tone: 'sand', w: 400, h: 500 })}</a>
         <div class="pi-body">
           <p class="label">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
           <h3>${esc(p.name)}</h3>
@@ -600,7 +617,7 @@
           <div class="pi-actions">
             <div class="qty" role="group" aria-label="Cantidad"><button type="button" data-act="dec" aria-label="Menos">−</button><output>${it.qty}</output><button type="button" data-act="inc" aria-label="Más">+</button></div>
             <a class="link" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">Editar</a>
-            <button type="button" class="link link-danger" data-act="remove" aria-label="Quitar ${esc(p.name)}">Quitar</button>
+            <button type="button" class="pi-remove" data-act="remove" aria-label="Quitar ${esc(p.name)}">${icon('close')}</button>
           </div>
         </div>
         <div class="pi-price"><strong>${money(u * it.qty)}</strong>${it.qty > 1 ? `<small class="muted">${money(u)} / ud.</small>` : ''}</div>
@@ -615,7 +632,7 @@
       title: 'Mi encargo',
       html: `<div class="container">
         ${crumbs([['Inicio', '#/'], ['Mi encargo']])}
-        <header class="pack-head"><p class="label">Tu pack</p><h1>Mi encargo</h1><p class="lead">Revisa tus piezas. No se realiza ningún pago: al pulsar «¡Lo quiero!» nos llega tu encargo y te escribimos para confirmarlo.</p></header>
+        <header class="pack-head"><p class="label">Tu pack</p><h1>Tu encargo</h1><p class="lead">Revisa tus piezas. No se realiza ningún pago: al pulsar «¡Lo quiero!» nos llega tu encargo y te escribimos para confirmarlo.</p></header>
         ${progress}
         <div class="pack-grid">
           <ul class="pack-list">${rows}</ul>
@@ -623,6 +640,7 @@
             <h2>Resumen</h2>
             <dl>
               <div><dt>Artículos</dt><dd>${t.units}</dd></div>
+              <div><dt>Envío</dt><dd class="muted">Se confirma por email</dd></div>
               <div><dt>Subtotal</dt><dd>${money(t.subtotal)}</dd></div>
               <div class="disc ${t.discount ? '' : 'off'}"><dt>Descuento pack <small>${t.discount ? esc(t.note) : `desde ${CFG.pack.minItems} artículos`}</small></dt><dd>${t.discount ? '−' + money(t.discount) : '—'}</dd></div>
               <div class="total"><dt>Total estimado</dt><dd>${money(t.total)}</dd></div>
@@ -661,6 +679,7 @@
           toast('Has vaciado tu encargo.', { label: 'Deshacer', fn: () => { pack.items = prev; pack.save(); router(); } });
         });
         $('#want-btn', root).addEventListener('click', openOrderModal);
+        if (orderAfterRoute) { orderAfterRoute = false; setTimeout(openOrderModal, 60); }
       },
     };
   }
@@ -883,7 +902,7 @@
   function igMedia(post) {
     if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy">`;
     const p = product(post.pid);
-    return Art.scene([{ product: p, cfg: { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb }, x: 250, y: 255, w: 380 }], { studio: true, tone: TONE[p.collection], w: 500, h: 500, label: post.caption });
+    return Art.scene([{ product: p, cfg: { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb }, x: 250, y: 255, w: 380 }], { studio: true, tone: 'sand', w: 500, h: 500, label: post.caption });
   }
   const liked = new Set();
   function openIg(i) {
@@ -910,6 +929,23 @@
       $('span', b).textContent = (post.likes || 0) + (liked.has(i) ? 1 : 0);
     });
     $$('[data-ig]', m).forEach((b) => b.addEventListener('click', () => openIg(+b.dataset.ig)));
+  }
+
+  /* ===================== BUSCADOR ===================== */
+  const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function openSearch() {
+    openModal(`<h2 id="modal-title">Buscar</h2>
+      <div class="search-box">${icon('search')}<input id="q" type="search" placeholder="Neceser, saco, babita, cruz…" autocomplete="off" enterkeyhint="search" aria-label="Buscar productos"></div>
+      <ul class="search-results" id="results" aria-live="polite"></ul>`, 'modal-search');
+    const q = $('#q'), out = $('#results');
+    const render = () => {
+      const v = norm(q.value.trim());
+      const list = v ? DATA.products.filter((p) => norm(`${p.name} ${p.short} ${lineOf(p).name} ${collection(p.collection).name}`).includes(v)) : DATA.products.slice(0, 6);
+      out.innerHTML = list.length ? list.slice(0, 12).map((p) => `<li><a href="#/producto/${p.id}" data-close><span class="sr-thumb">${Art.render(p, { fabrics: [defaultFabric(0)] })}</span><span><strong>${esc(p.name)}</strong><small>${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</small></span><em>${money(p.price)}</em></a></li>`).join('') : '<li class="muted">No hay resultados. Prueba con otra palabra.</li>';
+    };
+    q.addEventListener('input', render);
+    render();
+    setTimeout(() => q.focus(), 60);
   }
 
   /* ===================== MODAL / TOAST / VARIOS ===================== */
@@ -972,6 +1008,7 @@
     const setHeaderH = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
     setHeaderH();
     if ('ResizeObserver' in window) new ResizeObserver(setHeaderH).observe(header);
+    $$('[data-search]').forEach((b) => b.addEventListener('click', openSearch));
     window.addEventListener('hashchange', () => router());
     updateBadge();
     router();
