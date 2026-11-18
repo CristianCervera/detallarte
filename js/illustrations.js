@@ -1,0 +1,493 @@
+/**
+ * Detallarte HANDMADE — Ilustraciones de producto
+ * ------------------------------------------------------------
+ * Genera en SVG cada producto rellenado con la tela elegida, el bordado
+ * simulado y los charms. Las telas son <pattern> globales (id "fab-<tela>")
+ * que se inyectan una sola vez en la página con DetallarteArt.injectDefs().
+ */
+(function () {
+  const OUT = 'rgba(92,64,52,.38)';
+  const GOLD = '#c9a25c';
+  let uid = 0;
+  const nid = (p) => `${p}-${++uid}`;
+
+  /* ======================= TELAS ======================= */
+  function flower(cx, cy, r, petal, center) {
+    let s = '';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      s += `<circle cx="${(cx + Math.cos(a) * r).toFixed(2)}" cy="${(cy + Math.sin(a) * r).toFixed(2)}" r="${(r * 0.85).toFixed(2)}" fill="${petal}"/>`;
+    }
+    return s + `<circle cx="${cx}" cy="${cy}" r="${(r * 0.6).toFixed(2)}" fill="${center}"/>`;
+  }
+  function star(cx, cy, r, fill) {
+    let pts = [];
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 ? r * 0.45 : r;
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      pts.push(`${(cx + Math.cos(a) * rr).toFixed(2)},${(cy + Math.sin(a) * rr).toFixed(2)}`);
+    }
+    return `<polygon points="${pts.join(' ')}" fill="${fill}"/>`;
+  }
+
+  const patterns = {
+    'vichy-rosa': () => pat(24, '#f8e6e5', `<rect width="12" height="24" fill="#e3a6a8" opacity=".45"/><rect width="24" height="12" fill="#e3a6a8" opacity=".45"/>`),
+    'vichy-salvia': () => pat(24, '#eef2ea', `<rect width="12" height="24" fill="#9db497" opacity=".45"/><rect width="24" height="12" fill="#9db497" opacity=".45"/>`),
+    'liberty-floral': () =>
+      pat(44, '#f6eee8',
+        `<ellipse cx="30" cy="8" rx="5" ry="2.2" fill="#9fb08f" transform="rotate(-30 30 8)"/>
+         <ellipse cx="9" cy="30" rx="5" ry="2.2" fill="#9fb08f" transform="rotate(35 9 30)"/>
+         ${flower(12, 12, 3.6, '#d98f8a', '#f3d38c')}${flower(33, 30, 4.2, '#c97a6c', '#f6e2b8')}
+         ${flower(36, 6, 2.4, '#e6b4b6', '#fff')}${flower(6, 40, 2.4, '#e6b4b6', '#fff')}
+         <circle cx="22" cy="24" r="1.2" fill="#d98f8a"/><circle cx="42" cy="18" r="1.2" fill="#9fb08f"/>`),
+    'lino-natural': () =>
+      pat(8, '#e7dcc9', `<path d="M0 2h8M0 6h8" stroke="#d6c8b0" stroke-width=".7"/><path d="M2 0v8M6 0v8" stroke="#efe6d6" stroke-width=".6"/>`),
+    'muselina-rosa': () =>
+      pat(14, '#efcbc7', `<path d="M0 3.5 Q3.5 2 7 3.5T14 3.5M0 10.5 Q3.5 9 7 10.5T14 10.5" stroke="#f7dedb" stroke-width="1.2" fill="none"/><circle cx="7" cy="7" r=".8" fill="#e2aaa6"/>`),
+    'topitos-crema': () =>
+      pat(18, '#fbf5ec', `<circle cx="4.5" cy="4.5" r="2" fill="#c8a383"/><circle cx="13.5" cy="13.5" r="2" fill="#c8a383"/>`),
+    'rayas-azul': () => pat(16, '#f9f8f4', `<rect width="6" height="16" fill="#90abc9"/><rect x="10" width="1" height="16" fill="#c4d3e3"/>`),
+    'flores-silvestres': () =>
+      pat(38, '#d7e1d0',
+        `<path d="M10 16v8M28 34v-6M30 10v6" stroke="#9db18f" stroke-width="1"/>
+         ${flower(10, 13, 2.6, '#ffffff', '#f2c75c')}${flower(28, 26, 2.6, '#ffffff', '#f2c75c')}
+         ${flower(31, 7, 1.8, '#f5d6d9', '#f2c75c')}${flower(4, 32, 1.8, '#f5d6d9', '#f2c75c')}`),
+    'seersucker-celeste': () =>
+      pat(14, '#d3e3ef', `<rect width="5" height="14" fill="#fff" opacity=".6"/><path d="M0 0v14" stroke="#b8cfe0" stroke-width="1"/><path d="M5 2h0M5 7h0M5 12h0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`),
+    'cerezas': () =>
+      pat(42, '#fbf3ee',
+        `<path d="M14 8 Q17 2 22 4 M14 8 Q11 12 9 17 M14 8 Q15 13 17 18" stroke="#6e8a5a" stroke-width="1.2" fill="none"/>
+         <ellipse cx="22" cy="5" rx="3.5" ry="1.6" fill="#8aa274" transform="rotate(-20 22 5)"/>
+         <circle cx="9" cy="19" r="3.6" fill="#c8483f"/><circle cx="17" cy="20" r="3.6" fill="#b83c35"/>
+         <circle cx="8" cy="18" r="1" fill="#fff" opacity=".7"/><circle cx="16" cy="19" r="1" fill="#fff" opacity=".7"/>
+         <path d="M35 28 Q37 33 34 38 M35 28 Q32 33 30 37" stroke="#6e8a5a" stroke-width="1" fill="none"/>
+         <circle cx="34" cy="39" r="2.6" fill="#c8483f"/><circle cx="29.5" cy="38" r="2.6" fill="#b83c35"/>`),
+    'estrellas-noche': () =>
+      pat(36, '#414d65', `${star(9, 9, 4, '#e7c77f')}${star(27, 25, 3, '#f2dfae')}<circle cx="26" cy="7" r=".9" fill="#f2dfae"/><circle cx="7" cy="28" r=".9" fill="#f2dfae"/><circle cx="18" cy="17" r=".6" fill="#fff"/>`),
+    'pana-teja': () => pat(8, '#c48c6f', `<rect width="4" height="8" fill="#000" opacity=".08"/><rect x="5" width="1" height="8" fill="#fff" opacity=".12"/>`),
+  };
+  function pat(size, bg, inner) {
+    return { size, body: `<rect width="${size}" height="${size}" fill="${bg}"/>${inner}` };
+  }
+
+  function injectDefs() {
+    if (document.getElementById('detallarte-defs')) return;
+    let defs = '';
+    for (const [id, fn] of Object.entries(patterns)) {
+      const p = fn();
+      defs += `<pattern id="fab-${id}" width="${p.size}" height="${p.size}" patternUnits="userSpaceOnUse">${p.body}</pattern>`;
+    }
+    defs += `<pattern id="terry" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fbfaf6"/><circle cx="1.5" cy="1.5" r="1" fill="#ebe5da"/><circle cx="4.5" cy="4.5" r="1" fill="#ebe5da"/></pattern>
+      <linearGradient id="shade-v" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#3a2418" stop-opacity=".16"/></linearGradient>
+      <radialGradient id="shade-r" cx=".4" cy=".35" r=".75">
+        <stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#3a2418" stop-opacity=".18"/></radialGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d79a"/><stop offset=".5" stop-color="#c9a25c"/><stop offset="1" stop-color="#9c7639"/></linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c299"/><stop offset="1" stop-color="#b98c5c"/></linearGradient>
+      <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#5a3b2b" flood-opacity=".18"/></filter>
+      <filter id="thread" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx=".6" dy=".9" stdDeviation=".4" flood-color="#2b1a12" flood-opacity=".45"/></filter>`;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('id', 'detallarte-defs');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    svg.innerHTML = `<defs>${defs}</defs>`;
+    document.body.prepend(svg);
+  }
+
+  /* ======================= AYUDAS ======================= */
+  const F = (id) => `url(#fab-${id})`;
+  function filled(d, fill, extra = '') {
+    return `<path d="${d}" fill="${fill}" stroke="${OUT}" stroke-width="1.6" ${extra}/>`;
+  }
+  function shaded(d, fill, grad = 'shade-v') {
+    return filled(d, fill) + `<path d="${d}" fill="url(#${grad})" pointer-events="none"/>`;
+  }
+  function stitch(d, extra = '') {
+    return `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3" stroke-dasharray="5 4" ${extra}/>`;
+  }
+  function rr(x, y, w, h, r) {
+    return `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+  }
+  /* Volante horizontal: banda fruncida con borde inferior ondulado */
+  function ruffleBand(x1, x2, y, h, fill) {
+    const n = Math.max(6, Math.round((x2 - x1) / 22));
+    const w = (x2 - x1) / n;
+    let d = `M${x1} ${y}H${x2}V${y + h}`;
+    for (let i = 0; i < n; i++) d += `a${w / 2} ${w / 2.6} 0 0 1 ${-w} 0`;
+    d += 'Z';
+    let folds = '';
+    for (let i = 0; i < n; i++) {
+      const fx = x1 + w * (i + 0.5);
+      folds += `<path d="M${fx} ${y + 3}V${y + h + w / 3}" stroke="#3a2418" stroke-opacity=".12" stroke-width="3"/>`;
+    }
+    return shaded(d, fill) + folds + `<path d="M${x1} ${y + 3}H${x2}" stroke="${OUT}" stroke-width="1"/>`;
+  }
+  /* Volante alrededor de un contorno: círculos solapados detrás del cuerpo */
+  function ruffleAround(points, r, fill) {
+    let s = '';
+    points.forEach(([x, y]) => (s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${OUT}" stroke-width="1.2"/>`));
+    points.forEach(([x, y]) => (s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#shade-r)"/>`));
+    return s;
+  }
+  function rectPerimeter(x, y, w, h, step) {
+    const pts = [];
+    for (let i = 0; i <= w; i += step) pts.push([x + i, y], [x + i, y + h]);
+    for (let j = step; j < h; j += step) pts.push([x, y + j], [x + w, y + j]);
+    return pts;
+  }
+  function ellipsePerimeter(cx, cy, rx, ry, n) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+    }
+    return pts;
+  }
+  function zipper(x1, x2, y) {
+    return `<path d="M${x1} ${y}H${x2}" stroke="#8b6f4e" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${x1} ${y}H${x2}" stroke="${GOLD}" stroke-width="3" stroke-dasharray="2 2"/>`;
+  }
+  function zipperPull(x, y) {
+    return `<rect x="${x - 5}" y="${y - 4}" width="10" height="9" rx="2" fill="url(#gold)" stroke="#8b6f4e"/>
+      <path d="M${x} ${y + 5}v14" stroke="#8b6f4e" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${x} ${y + 5}v14" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>`;
+  }
+
+  /* ======================= FORMAS ======================= */
+  const shapes = {
+    pouch(o, f) {
+      const w = o.w || 220, h = o.h || 150;
+      const x = 200 - w / 2, y = 175 - h / 2;
+      let s = `<g filter="url(#soft-shadow)">`;
+      if (o.handle) s += `<path d="M${x + 6} ${y + h * 0.3}C${x - 40} ${y + h * 0.3} ${x - 40} ${y + h * 0.75} ${x + 6} ${y + h * 0.75}" fill="none" stroke="${OUT}" stroke-width="16" stroke-linecap="round"/><path d="M${x + 6} ${y + h * 0.3}C${x - 40} ${y + h * 0.3} ${x - 40} ${y + h * 0.75} ${x + 6} ${y + h * 0.75}" fill="none" stroke="${F(f[0])}" stroke-width="13" stroke-linecap="round"/>`;
+      s += shaded(rr(x, y, w, h, o.square ? 26 : 20), F(f[0]));
+      s += `</g>`;
+      s += stitch(rr(x + 8, y + 8, w - 16, h - 16, 14));
+      let embY = y + h * 0.62;
+      if (o.compartments) {
+        s += `<path d="M${x + w * 0.66} ${y + 26}V${y + h - 10}" stroke="${OUT}" stroke-width="1.5"/>`;
+        s += stitch(`M${x + w * 0.66 + 6} ${y + 26}V${y + h - 12}`);
+        s += `<path d="M${x + w * 0.66} ${y + h * 0.55}H${x + w - 10}" stroke="${OUT}" stroke-width="1.2"/>`;
+      }
+      if (o.flap) {
+        const d = `M${x} ${y + 6}Q${x} ${y} ${x + 8} ${y}H${x + w - 8}Q${x + w} ${y} ${x + w} ${y + 6}V${y + h * 0.42}Q${x + w / 2} ${y + h * 0.78} ${x} ${y + h * 0.42}Z`;
+        s += shaded(d, F(f[0])) + stitch(`M${x + 10} ${y + h * 0.4}Q${x + w / 2} ${y + h * 0.7} ${x + w - 10} ${y + h * 0.4}`);
+        s += `<circle cx="${x + w / 2}" cy="${y + h * 0.56}" r="6" fill="url(#gold)" stroke="#8b6f4e"/>`;
+        embY = y + h * 0.82;
+        return { svg: s, emb: { x: 200, y: embY, size: 24, maxW: w * 0.5 }, charm: { x: x + w - 26, y: y + h * 0.35 } };
+      }
+      s += zipper(x + 14, x + w - 14, y + 16) + zipperPull(x + w - 30, y + 16);
+      if (o.ruffle) {
+        s += ruffleBand(x + 4, x + w - 4, y + 32, 26, F(f[0]));
+        embY = y + h * 0.7;
+      }
+      const size = Math.min(38, h * 0.22);
+      return { svg: s, emb: { x: o.compartments ? x + w * 0.33 : 200, y: embY, size, maxW: w * (o.compartments ? 0.5 : 0.7) }, charm: { x: x + w - 30, y: y + 36 } };
+    },
+
+    bag(o, f) {
+      const w = o.w || 260, h = o.h || 180;
+      const x = 200 - w / 2, y = 290 - h - 8;
+      let s = '';
+      const top = y;
+      // Asas
+      if (o.handles === 'long' || o.handles === 'short') {
+        const hh = o.handles === 'long' ? 120 : 62;
+        const a = x + w * 0.3, b = x + w * 0.7;
+        const d = `M${a} ${top + 4}C${a} ${top - hh} ${b} ${top - hh} ${b} ${top + 4}`;
+        s += `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="15"/><path d="${d}" fill="none" stroke="${F(f[0])}" stroke-width="12"/>`;
+        s += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-dasharray="4 3"/>`;
+      } else if (o.handles === 'stroller') {
+        [x + w * 0.22, x + w * 0.78].forEach((cx) => {
+          const d = `M${cx} ${top + 4}V${top - 48}`;
+          s += `<path d="${d}" stroke="${OUT}" stroke-width="15"/><path d="${d}" stroke="${F(f[0])}" stroke-width="12"/>`;
+          s += `<circle cx="${cx}" cy="${top - 36}" r="5" fill="url(#gold)" stroke="#8b6f4e"/>`;
+          s += `<path d="M${cx - 12} ${top - 52}Q${cx} ${top - 68} ${cx + 12} ${top - 52}" fill="none" stroke="#8b6f4e" stroke-width="3"/>`;
+        });
+      }
+      const inset = w * 0.06;
+      const body = `M${x + inset} ${top}H${x + w - inset}L${x + w} ${y + h - 18}Q${x + w} ${y + h} ${x + w - 18} ${y + h}H${x + 18}Q${x} ${y + h} ${x} ${y + h - 18}Z`;
+      s += `<g filter="url(#soft-shadow)">${shaded(body, F(f[0]))}</g>`;
+      s += zipper(x + inset + 12, x + w - inset - 12, top + 12);
+      s += stitch(`M${x + 10} ${y + h - 12}H${x + w - 10}`);
+      let embY = y + h * 0.48;
+      if (o.ruffle) {
+        s += ruffleBand(x + inset * 0.7, x + w - inset * 0.7, top + 24, 28, F(f[0]));
+        embY = y + h * 0.62;
+      }
+      if (o.pockets === 'exterior') {
+        const px = x + w * 0.16, pw = w * 0.68, py = y + h * 0.55, ph = h * 0.38;
+        s += shaded(rr(px, py, pw, ph, 10), F(f[0])) + `<rect x="${px}" y="${py}" width="${pw}" height="10" fill="#3a2418" opacity=".08"/>` + stitch(`M${px + 6} ${py + 7}H${px + pw - 6}`) + `<path d="M${px + pw / 2} ${py + 4}V${py + ph}" stroke="${OUT}" stroke-width="1"/>`;
+        embY = y + h * 0.38;
+      }
+      return { svg: s, emb: { x: 200, y: embY, size: 34, maxW: w * 0.6 }, charm: { x: x + w * (o.handles === 'stroller' ? 0.78 : 0.7), y: top + 6 } };
+    },
+
+    sleepbag(o, f) {
+      const x = 118, y = 34, w = 164, h = 258;
+      const d = `M${x} ${y + 70}C${x} ${y - 6} ${x + w} ${y - 6} ${x + w} ${y + 70}V${y + h - 40}Q${x + w} ${y + h} ${x + w - 40} ${y + h}H${x + 40}Q${x} ${y + h} ${x} ${y + h - 40}Z`;
+      let s = '';
+      if (o.ruffle) {
+        const pts = [];
+        for (let i = 0; i <= 14; i++) { const a = Math.PI + (i / 14) * Math.PI; pts.push([200 + Math.cos(a) * (w / 2 + 6), y + 64 + Math.sin(a) * 68]); }
+        for (let j = y + 80; j < y + h - 30; j += 18) pts.push([x - 6, j], [x + w + 6, j]);
+        for (let i = x + 30; i <= x + w - 30; i += 18) pts.push([i, y + h + 5]);
+        pts.push([x + 6, y + h - 10], [x + w - 6, y + h - 10]);
+        s += ruffleAround(pts, 12, F(f[0]));
+      }
+      s += `<g filter="url(#soft-shadow)">${shaded(d, F(f[0]), 'shade-r')}</g>`;
+      // acolchado
+      s += `<g opacity=".18" stroke="#3a2418" stroke-width="1">`;
+      for (let j = y + 130; j < y + h - 10; j += 34) s += `<path d="M${x + 4} ${j}H${x + w - 4}"/>`;
+      s += `</g>`;
+      // ranuras arnés
+      [[200, y + 40], [168, y + 82], [232, y + 82], [168, y + 112], [232, y + 112]].forEach(([cx, cy]) => {
+        s += `<rect x="${cx - 9}" y="${cy - 3}" width="18" height="6" rx="3" fill="#5a4034" opacity=".55"/>`;
+      });
+      const zx = x + w - 12;
+      s += `<path d="M${zx} ${y + 80}V${y + h - 30}" stroke="#8b6f4e" stroke-width="5" stroke-linecap="round"/><path d="M${zx} ${y + 80}V${y + h - 30}" stroke="${GOLD}" stroke-width="3" stroke-dasharray="2 2"/>`;
+      if (o.hood) {
+        const hd = `M${x - 4} ${y + 72}C${x - 4} ${y - 14} ${x + w + 4} ${y - 14} ${x + w + 4} ${y + 72}Q${200} ${y + 34} ${x - 4} ${y + 72}Z`;
+        s += shaded(hd, F(f[0])) + `<path d="M${x - 4} ${y + 72}Q${200} ${y + 34} ${x + w + 4} ${y + 72}" fill="none" stroke="#3a2418" stroke-opacity=".25" stroke-width="5"/>`;
+        s += stitch(`M${x + 8} ${y + 62}Q200 ${y + 28} ${x + w - 8} ${y + 62}`);
+      }
+      return { svg: s, emb: { x: 196, y: y + h - 62, size: 34, maxW: w * 0.75 }, charm: { x: 200, y: o.hood ? y + 6 : y + 14 } };
+    },
+
+    towel(o, f) {
+      const x = 95, y = 60, w = 210, h = 210;
+      let s = `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 12), 'url(#terry)')}</g>`;
+      if (o.bias || o.hood) s += `<path d="${rr(x + 4, y + 4, w - 8, h - 8, 10)}" fill="none" stroke="${F(f[0])}" stroke-width="${o.bias ? 10 : 6}"/>`;
+      if (o.hood) {
+        const d = `M${x} ${y + 12}Q${x} ${y} ${x + 12} ${y}H${x + 110}L${x} ${y + 110}Z`;
+        s += shaded(d, F(f[0])) + stitch(`M${x + 100} ${y + 8}L${x + 8} ${y + 100}`);
+        s += `<path d="M${x + 110} ${y}L${x} ${y + 110}" stroke="${OUT}" stroke-width="2"/>`;
+      }
+      s += `<path d="M${x + 20} ${y + h - 30}H${x + w - 20}" stroke="#e5ddcf" stroke-width="2"/>`;
+      return { svg: s, emb: { x: o.hood ? 228 : 200, y: o.hood ? y + h - 62 : y + h - 58, size: 32, maxW: 140 }, charm: { x: x + w - 18, y: y + 14 } };
+    },
+
+    bib(o, f) {
+      const m = nid('bibm');
+      let outer, cx = 200, cy = 175;
+      if (o.peanut) {
+        outer = `<ellipse cx="135" cy="${cy}" rx="85" ry="72"/><ellipse cx="265" cy="${cy}" rx="85" ry="72"/><rect x="135" y="${cy - 60}" width="130" height="125"/>`;
+      } else {
+        outer = `<circle cx="${cx}" cy="${cy + 5}" r="118"/>`;
+      }
+      const neck = o.peanut ? `<ellipse cx="200" cy="${cy - 60}" rx="62" ry="48"/>` : `<circle cx="200" cy="${cy - 70}" r="50"/>`;
+      let s = `<defs><mask id="${m}"><g fill="#fff">${outer}</g><g fill="#000">${neck}<rect x="${o.peanut ? 190 : 192}" y="20" width="${o.peanut ? 20 : 16}" height="${o.peanut ? 50 : 60}"/></g></mask></defs>`;
+      const m2 = nid('bibo');
+      s += `<defs><mask id="${m2}"><rect width="400" height="320" fill="#fff"/><g fill="#000">${neck}</g></mask></defs>`;
+      // contorno: se dibujan los trazos debajo y la tela encima tapa las líneas interiores
+      s += `<g filter="url(#soft-shadow)"><g mask="url(#${m2})" fill="${OUT}" stroke="${OUT}" stroke-width="4">${outer}</g></g>`;
+      const m3 = nid('bibn');
+      s += `<defs><mask id="${m3}"><g fill="#fff">${outer}</g></mask></defs><g mask="url(#${m3})" fill="none" stroke="${OUT}" stroke-width="4">${neck}</g>`;
+      s += `<g mask="url(#${m})"><rect width="400" height="320" fill="${F(f[0])}"/><rect width="400" height="320" fill="url(#shade-r)"/></g>`;
+      s += `<g mask="url(#${m})" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="5 4">${o.peanut
+        ? `<ellipse cx="200" cy="${cy - 60}" rx="70" ry="56"/>`
+        : `<circle cx="200" cy="${cy - 70}" r="58"/><circle cx="${cx}" cy="${cy + 5}" r="108"/>`}</g>`;
+      const snapY = o.peanut ? cy - 42 : cy - 92;
+      s += `<circle cx="${o.peanut ? 128 : 160}" cy="${snapY}" r="6" fill="#f3efe8" stroke="#a89884"/>`;
+      if (o.peanut) s += `<circle cx="112" cy="${snapY + 10}" r="6" fill="#f3efe8" stroke="#a89884"/>`;
+      return { svg: s, emb: { x: 200, y: o.peanut ? cy + 32 : cy + 60, size: 32, maxW: 150 }, charm: { x: o.peanut ? 290 : 280, y: o.peanut ? cy - 30 : cy - 50 } };
+    },
+
+    sack(o, f) {
+      const k = o.small ? 0.72 : 1;
+      let s = `<g transform="translate(${200 - 200 * k} ${170 - 170 * k}) scale(${k})">`;
+      const x = 105, y = 78, w = 190, h = 210;
+      const body = `M${x + 6} ${y}H${x + w - 6}L${x + w} ${y + h - 30}Q${x + w} ${y + h} ${x + w - 30} ${y + h}H${x + 30}Q${x} ${y + h} ${x} ${y + h - 30}Z`;
+      if (o.coins) {
+        [[170, 72], [200, 64], [228, 74]].forEach(([cx, cy]) => (s += `<circle cx="${cx}" cy="${cy}" r="17" fill="url(#gold)" stroke="#8b6f4e"/><circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#8b6f4e" stroke-opacity=".5"/>`));
+      }
+      s += `<g filter="url(#soft-shadow)">${shaded(body, F(f[0]))}</g>`;
+      if (o.twoTone) {
+        const b2 = `M${x + 2} ${y + h * 0.58}H${x + w - 2}L${x + w} ${y + h - 30}Q${x + w} ${y + h} ${x + w - 30} ${y + h}H${x + 30}Q${x} ${y + h} ${x} ${y + h - 30}Z`;
+        s += shaded(b2, F(f[1] || f[0])) + stitch(`M${x + 6} ${y + h * 0.58 + 6}H${x + w - 6}`);
+      }
+      // jareta
+      s += `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="16" fill="#3a2418" opacity=".08"/>`;
+      for (let i = x + 14; i < x + w - 8; i += 12) s += `<path d="M${i} ${y + 2}l3 40" stroke="#3a2418" stroke-opacity=".1" stroke-width="2"/>`;
+      s += `<path d="M${x + 4} ${y + 24}H${x + w - 4}" stroke="#efe6d8" stroke-width="4"/>`;
+      // cordones
+      [[x + 2, -1], [x + w - 2, 1]].forEach(([cx, dir]) => {
+        s += `<path d="M${cx} ${y + 24}q${dir * 22} 10 ${dir * 16} 52" fill="none" stroke="#efe6d8" stroke-width="4" stroke-linecap="round"/><circle cx="${cx + dir * 16}" cy="${y + 78}" r="5" fill="#efe6d8" stroke="#bfae96"/>`;
+      });
+      if (o.ruffle) s += ruffleBand(x + 2, x + w - 2, y - 12, 22, F(f[0]));
+      s += `</g>`;
+      const ey = o.twoTone ? y + h * 0.4 : y + h * 0.6;
+      return {
+        svg: s,
+        emb: { x: 200, y: 170 + (ey - 170) * k, size: 34 * k, maxW: w * 0.75 * k },
+        charm: { x: 200 + (x + w - 2 - 200) * k + 16 * k, y: 170 + (y + 80 - 170) * k },
+      };
+    },
+
+    changer(o, f) {
+      let s = '';
+      const x = 60, y = 70, w = 280, h = 180;
+      if (o.ruffle) s += ruffleAround(rectPerimeter(x + 6, y + 6, w - 12, h - 12, 18), 12, F(f[0]));
+      if (o.portable) {
+        s += `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 14), F(f[0]))}</g>`;
+        [x + w / 3, x + (2 * w) / 3].forEach((fx) => (s += `<path d="M${fx} ${y}V${y + h}" stroke="#3a2418" stroke-opacity=".22" stroke-width="3"/>`));
+        s += `<path d="M${x + w} ${y + h / 2}h22q14 -16 0 -24q-14 8 0 24q16 6 8 26M${x + w + 22} ${y + h / 2}q-12 18 4 30" fill="none" stroke="#f0dfcf" stroke-width="5" stroke-linecap="round"/>`;
+      } else {
+        s += `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 18), F(f[0]))}</g>`;
+        s += `<path d="${rr(x + 10, y + 10, w - 20, 40, 14)}" fill="#fff" opacity=".18"/>`;
+      }
+      // acolchado en rombos
+      const c = nid('clip');
+      s += `<defs><clipPath id="${c}"><path d="${rr(x + 6, y + 6, w - 12, h - 12, 12)}"/></clipPath></defs><g clip-path="url(#${c})" stroke="#3a2418" stroke-opacity=".12" stroke-width="1.2">`;
+      for (let i = -h; i < w + h; i += 36) s += `<path d="M${x + i} ${y}l${h} ${h}M${x + i} ${y + h}l${h} ${-h}"/>`;
+      s += `</g>`;
+      s += stitch(rr(x + 8, y + 8, w - 16, h - 16, 12));
+      let emb = { x: x + w - 70, y: y + h - 34, size: 30, maxW: 110 };
+      if (o.towel) {
+        const tx = x + 40, ty = y + 26, tw = w - 80, th = h - 52;
+        s += shaded(rr(tx, ty, tw, th, 8), 'url(#terry)') + `<path d="${rr(tx, ty, tw, th, 8)}" fill="none" stroke="${F(f[0])}" stroke-width="5"/>`;
+        [[tx + 12, ty + 12], [tx + tw - 12, ty + 12]].forEach(([bx, by]) => (s += `<circle cx="${bx}" cy="${by}" r="6" fill="#f6efe3" stroke="#a89884"/><path d="M${bx - 2} ${by}h4M${bx} ${by - 2}v4" stroke="#a89884"/>`));
+        emb = { x: 200, y: ty + th - 28, size: 30, maxW: tw * 0.7 };
+      }
+      return { svg: s, emb, charm: { x: x + 24, y: y + 16 } };
+    },
+
+    book(o, f) {
+      const x = 112, y = 32, w = 186, h = 256;
+      let s = `<rect x="${x + 8}" y="${y + 6}" width="${w}" height="${h}" rx="6" fill="#efe7da" stroke="${OUT}"/>`;
+      s += `<path d="M${x + 12} ${y + h + 2}h${w - 6}" stroke="#d8ccb9" stroke-width="3"/>`;
+      s += `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 6), F(f[0]))}</g>`;
+      s += `<rect x="${x}" y="${y}" width="18" height="${h}" fill="#3a2418" opacity=".14"/>`;
+      s += stitch(rr(x + 26, y + 10, w - 36, h - 20, 4));
+      let emb = { x: x + w / 2 + 8, y: y + 92, size: 36, maxW: w * 0.68 };
+      if (o.pocket) {
+        const px = x + 34, py = y + h * 0.55, pw = w - 54, ph = h * 0.36;
+        s += shaded(rr(px, py, pw, ph, 6), F(f[0])) + `<rect x="${px}" y="${py}" width="${pw}" height="8" fill="#3a2418" opacity=".1"/>` + stitch(`M${px + 6} ${py + 5}H${px + pw - 6}`);
+        s += `<rect x="${px + 22}" y="${py - 22}" width="${pw - 44}" height="34" rx="2" fill="#fffaf2" stroke="#d8ccb9" transform="rotate(-4 ${px + pw / 2} ${py})"/>`;
+      }
+      if (o.bow) {
+        const by = y + h / 2;
+        s += `<path d="M${x + w - 4} ${by}h26" stroke="#f0dfcf" stroke-width="7"/><path d="M${x + w + 22} ${by}q18 -22 26 -4q-10 10 -26 4q18 22 26 4" fill="#f4e6d8" stroke="#c9b39b"/><path d="M${x + w + 22} ${by}l10 30M${x + w + 22} ${by}l-2 32" stroke="#f0dfcf" stroke-width="5" stroke-linecap="round"/>`;
+      }
+      if (o.compartments) {
+        s += `<rect x="${x + w - 30}" y="${y - 6}" width="10" height="${h + 12}" rx="5" fill="#efe6d8" stroke="#bfae96"/>`;
+        s += `<rect x="${x + w - 52}" y="${y - 16}" width="9" height="70" rx="4" fill="#6d7b8f"/><rect x="${x + w - 52}" y="${y - 20}" width="9" height="8" rx="3" fill="url(#gold)"/>`;
+      }
+      return { svg: s, emb, charm: { x: x + 40, y: y + h - 4 } };
+    },
+
+    cross(o, f) {
+      const k = o.large ? 1 : 0.66;
+      const cw = 72, ch = 256, aw = 214, ah = 72, ay = 92;
+      const d = (inset) => {
+        const i = inset;
+        const L = 200 - cw / 2 + i, R = 200 + cw / 2 - i, T = 30 + i, B = 30 + ch - i;
+        const AL = 200 - aw / 2 + i, AR = 200 + aw / 2 - i, AT = ay + i, AB = ay + ah - i;
+        const r = 14;
+        return `M${L + r} ${T}H${R - r}Q${R} ${T} ${R} ${T + r}V${AT}H${AR - r}Q${AR} ${AT} ${AR} ${AT + r}V${AB - r}Q${AR} ${AB} ${AR - r} ${AB}H${R}V${B - r}Q${R} ${B} ${R - r} ${B}H${L + r}Q${L} ${B} ${L} ${B - r}V${AB}H${AL + r}Q${AL} ${AB} ${AL} ${AB - r}V${AT + r}Q${AL} ${AT} ${AL + r} ${AT}H${L}V${T + r}Q${L} ${T} ${L + r} ${T}Z`;
+      };
+      let s = `<g transform="translate(${200 - 200 * k} ${160 - 160 * k}) scale(${k})">`;
+      s += `<path d="M186 32Q200 -8 214 32" fill="none" stroke="#f0dfcf" stroke-width="6"/>`;
+      s += `<g filter="url(#soft-shadow)">${shaded(d(0), F(f[0]), 'shade-r')}</g>` + stitch(d(9));
+      s += `</g>`;
+      return { svg: s, emb: { x: 200, y: 160 + (128 - 160) * k + 12 * k, size: 34 * k, maxW: aw * 0.66 * k }, charm: { x: 200, y: 160 + (30 + ch - 160) * k } };
+    },
+
+    ringpillow(o, f) {
+      const x = 90, y = 52, w = 220, h = 220;
+      const d = `M${x + 20} ${y}Q200 ${y + 14} ${x + w - 20} ${y}Q${x + w} ${y} ${x + w} ${y + 20}Q${x + w - 14} 162 ${x + w} ${y + h - 20}Q${x + w} ${y + h} ${x + w - 20} ${y + h}Q200 ${y + h - 14} ${x + 20} ${y + h}Q${x} ${y + h} ${x} ${y + h - 20}Q${x + 14} 162 ${x} ${y + 20}Q${x} ${y} ${x + 20} ${y}Z`;
+      let s = ruffleAround(rectPerimeter(x + 4, y + 4, w - 8, h - 8, 20), 10, '#fbf7f0');
+      s += `<g filter="url(#soft-shadow)">${shaded(d, F(f[0]), 'shade-r')}</g>`;
+      s += `<path d="M200 ${y + 8}V${y + h - 8}" stroke="#f3e8da" stroke-width="7" opacity=".9"/>`;
+      s += `<path d="M200 128q-34 -30 -40 -6q14 10 40 6q34 -30 40 -6q-14 10 -40 6" fill="#f6ebdf" stroke="#c9b39b"/><circle cx="200" cy="128" r="6" fill="#f0dfcf" stroke="#c9b39b"/>`;
+      s += `<path d="M200 128l-22 44M200 128l20 46" stroke="#f0dfcf" stroke-width="5" stroke-linecap="round"/>`;
+      s += `<circle cx="186" cy="146" r="13" fill="none" stroke="url(#gold)" stroke-width="5"/><circle cx="210" cy="148" r="11" fill="none" stroke="#dfe2e6" stroke-width="5"/>`;
+      return { svg: s, emb: { x: 200, y: y + h - 32, size: 30, maxW: w * 0.6 }, charm: { x: x + w - 10, y: y + 10 } };
+    },
+
+    hoop(o, f) {
+      let s = `<path d="M200 22q-24 -14 -14 6q6 4 14 -6q24 -14 14 6q-6 4 -14 -6" fill="#f3e5d6" stroke="#c9b39b"/>`;
+      s += `<rect x="190" y="26" width="20" height="18" rx="4" fill="url(#wood)" stroke="#9a7349"/>`;
+      s += `<g filter="url(#soft-shadow)"><circle cx="200" cy="170" r="124" fill="url(#wood)" stroke="#9a7349" stroke-width="2"/></g>`;
+      s += `<circle cx="200" cy="170" r="113" fill="${F(f[0])}" stroke="#9a7349"/><circle cx="200" cy="170" r="113" fill="url(#shade-r)"/>`;
+      s += `<path d="M120 216q20 -20 34 -4M268 118q-14 22 -30 10" fill="none" stroke="#9db18f" stroke-width="2"/>${flower(124, 222, 4, '#f2c1c3', '#f2c75c')}${flower(272, 114, 4, '#f2c1c3', '#f2c75c')}`;
+      return { svg: s, emb: { x: 200, y: 182, size: 50, maxW: 190 }, charm: { x: 200, y: 296 } };
+    },
+  };
+
+  /* ======================= CHARMS ======================= */
+  const charmIcons = {
+    heart: () => `<path d="M0 6C-10 -2 -8 -12 0 -6C8 -12 10 -2 0 6Z" transform="translate(0 6) scale(1.3)" fill="url(#gold)" stroke="#8b6f4e" stroke-width=".8"/>`,
+    star: () => star(0, 8, 11, 'url(#gold)').replace('/>', ' stroke="#8b6f4e" stroke-width=".8"/>'),
+    moon: () => `<path d="M4 -2A11 11 0 1 0 6 18A8.5 8.5 0 1 1 4 -2Z" fill="url(#gold)" stroke="#8b6f4e" stroke-width=".8"/>`,
+    pearl: () => [0, 9, 18].map((y) => `<circle cx="0" cy="${y}" r="4.6" fill="#fbf8f2" stroke="#cfc4b4"/><circle cx="-1.4" cy="${y - 1.4}" r="1.3" fill="#fff"/>`).join(''),
+    bow: () => `<path d="M0 4q-16 -14 -18 0q2 10 18 0q16 -14 18 0q-2 10 -18 0" fill="#f4dbe0" stroke="#c99aa3"/><circle cx="0" cy="4" r="3.6" fill="#ecc6ce" stroke="#c99aa3"/><path d="M0 6l-7 15M0 6l7 15" stroke="#ecc6ce" stroke-width="3.5" stroke-linecap="round"/>`,
+    pompom: () => `<circle cx="0" cy="9" r="10" fill="#fbf6ee" stroke="#e1d6c6" stroke-dasharray="2 1.5"/>`,
+    letter: (L) => `<circle cx="0" cy="9" r="10" fill="url(#gold)" stroke="#8b6f4e"/><text x="0" y="13.5" text-anchor="middle" font-family="'Cormorant Garamond',serif" font-weight="700" font-size="13" fill="#5f4524">${L}</text>`,
+    tag: () => `<rect x="-14" y="0" width="28" height="18" rx="2" fill="#fffaf2" stroke="#cdbda5"/><text x="0" y="8" text-anchor="middle" font-size="5" font-family="Quicksand,sans-serif" fill="#8a6b55">hecho con</text><text x="0" y="14" text-anchor="middle" font-size="5" font-family="Quicksand,sans-serif" fill="#8a6b55">amor ♥</text>`,
+  };
+
+  function renderCharms(anchor, list, letter) {
+    if (!list.length) return '';
+    let s = '';
+    list.forEach((c, i) => {
+      const dx = (i - (list.length - 1) / 2) * 30;
+      const x = anchor.x + dx, y = anchor.y;
+      const len = 16 + (i % 2) * 6;
+      s += `<g class="charm" style="--d:${i * 0.15}s"><path d="M${anchor.x} ${y}Q${(anchor.x + x) / 2} ${y + len * 0.4} ${x} ${y + len}" stroke="${GOLD}" stroke-width="1.6" fill="none" stroke-dasharray="2 1.2"/><circle cx="${anchor.x}" cy="${y}" r="3.4" fill="none" stroke="${GOLD}" stroke-width="1.6"/><g transform="translate(${x} ${y + len})">${charmIcons[c.icon](letter || 'D')}</g></g>`;
+    });
+    return s;
+  }
+
+  /* ======================= BORDADO ======================= */
+  function renderEmbroidery(emb, text, font, thread) {
+    if (!text) return '';
+    const size0 = emb.size * (font.scale || 1);
+    const approx = text.length * size0 * (font.id === 'script' ? 0.42 : 0.62);
+    const size = approx > emb.maxW ? size0 * (emb.maxW / approx) : size0;
+    const darker = shade(thread.hex, -0.35);
+    const t = `x="${emb.x}" y="${emb.y + size * 0.35}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="${font.id === 'round' ? 700 : 600}"`;
+    const safe = escapeXml(text);
+    return `<g class="embroidery" filter="url(#thread)"><text ${t} fill="${thread.hex}">${safe}</text><text ${t} fill="none" stroke="${darker}" stroke-width=".7" stroke-dasharray="1.6 1.2" opacity=".85">${safe}</text></g>`;
+  }
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const f = (c) => Math.max(0, Math.min(255, Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt)));
+    return `#${((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1)}`;
+  }
+  function escapeXml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* ======================= API ======================= */
+  /**
+   * product: objeto del catálogo
+   * cfg: { fabrics:[id,id], embroidery:{text,font,thread}, charms:[charmObj], photo?:url }
+   */
+  function render(product, cfg = {}) {
+    const data = window.DETALLARTE_DATA;
+    const fab = cfg.fabrics && cfg.fabrics.length ? cfg.fabrics : ['vichy-rosa'];
+    const shapeFn = shapes[product.shape.type];
+    const out = shapeFn(product.shape, fab);
+    const photo = product.photos && product.photos[fab[0]];
+    let body = photo ? `<image href="${photo}" x="0" y="0" width="400" height="320" preserveAspectRatio="xMidYMid slice"/>` : out.svg;
+    const e = cfg.embroidery;
+    if (e && e.text) {
+      const font = data.embroideryFonts.find((x) => x.id === e.font) || data.embroideryFonts[0];
+      const thread = data.threadColors.find((x) => x.id === e.thread) || data.threadColors[0];
+      body += renderEmbroidery(out.emb, e.text, font, thread);
+    }
+    if (cfg.charms && cfg.charms.length) body += renderCharms(out.charm, cfg.charms, (e && e.text ? e.text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '')[0] : '') || 'D');
+    const label = escapeXml(product.name);
+    return `<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${body}</svg>`;
+  }
+
+  function swatch(fabricId) {
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="${F(fabricId)}"/><circle cx="20" cy="20" r="19" fill="url(#shade-r)"/></svg>`;
+  }
+
+  window.DetallarteArt = { injectDefs, render, swatch, escapeXml };
+})();

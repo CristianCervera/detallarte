@@ -1,0 +1,839 @@
+/**
+ * Detallarte HANDMADE — Aplicación
+ * ------------------------------------------------------------
+ * SPA sin dependencias con rutas por hash:
+ *   #/                      Inicio
+ *   #/coleccion/<id>        Colección (mum-beauty, baby, extras, special)
+ *   #/producto/<id>         Ficha + configurador
+ *   #/encargo               Mi encargo (creador de packs)
+ */
+(function () {
+  const CFG = window.DETALLARTE_CONFIG;
+  const DATA = window.DETALLARTE_DATA;
+  const Art = window.DetallarteArt;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = Art.escapeXml;
+  const money = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: CFG.currency }).format(n);
+
+  const byId = (list, id) => list.find((x) => x.id === id);
+  const product = (id) => byId(DATA.products, id);
+  const collection = (id) => byId(DATA.collections, id);
+  const lineOf = (p) => collection(p.collection).lines.find((l) => l.id === p.line);
+  const availableFabrics = DATA.fabrics.filter((f) => f.status !== 'agotada');
+  const defaultFabric = (i = 0) => availableFabrics[i % availableFabrics.length].id;
+
+  /* ===================== ENCARGO (estado) ===================== */
+  const STORE_KEY = 'detallarte-encargo-v1';
+  const pack = {
+    items: load(),
+    save() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(this.items)); } catch (e) { /* sin almacenamiento */ }
+      updateBadge();
+    },
+    add(item) { this.items.push({ ...item, uid: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }); this.save(); },
+    update(uid, data) { const i = this.items.findIndex((x) => x.uid === uid); if (i > -1) { this.items[i] = { ...data, uid }; this.save(); } },
+    remove(uid) { this.items = this.items.filter((x) => x.uid !== uid); this.save(); },
+    clear() { this.items = []; this.save(); },
+    count() { return this.items.reduce((a, b) => a + b.qty, 0); },
+  };
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter((x) => product(x.productId)) : [];
+    } catch (e) { return []; }
+  }
+
+  /* ===================== PRECIOS ===================== */
+  function embroideryCost(p, emb) {
+    if (!emb || !emb.text) return 0;
+    if (p.embroidery === 'name') return CFG.embroidery.namePriceIncluded ? 0 : CFG.embroidery.pricePerInitial;
+    return emb.text.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').length * CFG.embroidery.pricePerInitial;
+  }
+  function unitPrice(item) {
+    const p = product(item.productId);
+    const charms = (item.charms || []).reduce((a, id) => a + (byId(DATA.charms, id)?.price || 0), 0);
+    return p.price + embroideryCost(p, item.embroidery) + charms;
+  }
+  /** Calcula subtotal, descuento y total del pack. */
+  function totals(items) {
+    const units = [];
+    items.forEach((it) => { for (let q = 0; q < it.qty; q++) units.push({ uid: it.uid, price: unitPrice(it) }); });
+    const subtotal = units.reduce((a, u) => a + u.price, 0);
+    const pct = CFG.pack.discountPercent / 100;
+    let discount = 0, discountedUid = null, note = '';
+    if (units.length >= CFG.pack.minItems) {
+      if (CFG.pack.discountMode === 'additional') {
+        const sorted = [...units].sort((a, b) => b.price - a.price);
+        discount = sorted.slice(1).reduce((a, u) => a + u.price * pct, 0);
+        note = `${CFG.pack.discountPercent}% en los artículos adicionales`;
+      } else {
+        const cheapest = units.reduce((a, b) => (b.price < a.price ? b : a));
+        discount = cheapest.price * pct;
+        discountedUid = cheapest.uid;
+        note = `${CFG.pack.discountPercent}% en el artículo de menor precio`;
+      }
+    }
+    discount = Math.round(discount * 100) / 100;
+    return { units: units.length, subtotal, discount, total: subtotal - discount, discountedUid, note };
+  }
+
+  /* ===================== RUTAS ===================== */
+  function parseHash() {
+    const h = location.hash.replace(/^#/, '') || '/';
+    const [path, qs] = h.split('?');
+    return { parts: path.split('/').filter(Boolean), query: new URLSearchParams(qs || '') };
+  }
+  function router() {
+    const { parts, query } = parseHash();
+    const app = $('#app');
+    let view;
+    if (!parts.length || parts[0] === 'inicio') view = viewHome();
+    else if (parts[0] === 'coleccion' && collection(parts[1])) view = viewCollection(parts[1]);
+    else if (parts[0] === 'producto' && product(parts[1])) view = viewProduct(parts[1], query);
+    else if (parts[0] === 'encargo') view = viewPack();
+    else view = viewNotFound();
+    app.innerHTML = view.html;
+    document.title = view.title ? `${view.title} · ${CFG.brand}` : `${CFG.brand} · Costura artesanal para bebés y mamás`;
+    $$('.main-nav a').forEach((a) => {
+      const key = a.dataset.nav;
+      const active = (key === 'home' && (!parts.length || parts[0] === 'inicio')) || (parts[0] === 'coleccion' && parts[1] === key) || (parts[0] === 'producto' && product(parts[1])?.collection === key);
+      a.classList.toggle('active', !!active);
+      a.toggleAttribute('aria-current', !!active);
+    });
+    document.body.classList.remove('nav-open');
+    view.mount && view.mount(app);
+    const s = query.get('s');
+    if (s && $('#' + s)) setTimeout(() => $('#' + s).scrollIntoView({ behavior: 'smooth' }), 30);
+    else window.scrollTo({ top: 0 });
+    observeReveal();
+  }
+
+  /* ===================== COMPONENTES ===================== */
+  function productCard(p, i = 0) {
+    const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
+    return `<article class="card product-card reveal">
+      <a href="#/producto/${p.id}" class="card-media" aria-label="Personalizar ${esc(p.name)}">${Art.render(p, { fabrics: fab })}</a>
+      <div class="card-body">
+        <p class="eyebrow">${esc(lineOf(p).name)}</p>
+        <h3><a href="#/producto/${p.id}">${esc(p.name)}</a></h3>
+        <p class="muted">${esc(p.short)}</p>
+        <div class="card-foot">
+          <span class="price">${money(p.price)}</span>
+          <a class="btn btn-sm" href="#/producto/${p.id}">Personalizar</a>
+        </div>
+      </div>
+    </article>`;
+  }
+  function notice(extra = '') {
+    return `<div class="notice ${extra}" role="note"><span class="notice-icon" aria-hidden="true">✂</span><p><strong>Ediciones limitadas.</strong> Cada pieza se cose a mano y está sujeta a la disponibilidad de telas. Si una tela se agota, te propondremos alternativas.</p></div>`;
+  }
+
+  /* ===================== INICIO ===================== */
+  function viewHome() {
+    const heroItems = [
+      ['calm-bolso', 'vichy-rosa', { text: 'LM', font: 'script', thread: 'blanco' }, ['lazo']],
+      ['bloom-neceser', 'liberty-floral', null, ['corazon']],
+      ['toalla-cloud', 'flores-silvestres', null, []],
+    ];
+    const collCards = DATA.collections.map((c, i) => {
+      const ps = DATA.products.filter((p) => p.collection === c.id);
+      const pick = ps[Math.min(ps.length - 1, [0, 2, 3, 1][i])];
+      return `<a class="coll-card reveal" href="#/coleccion/${c.id}">
+        <div class="coll-media">${Art.render(pick, { fabrics: [['vichy-salvia', 'cerezas', 'seersucker-celeste', 'muselina-rosa'][i], 'topitos-crema'] })}</div>
+        <div class="coll-body"><h3>${esc(c.name)}</h3><p>${esc(c.tagline)}</p><span class="link-arrow">Ver colección →</span></div>
+      </a>`;
+    }).join('');
+
+    const fabricsList = DATA.fabrics.map((f) => `<li class="fabric-chip status-${f.status}">${Art.swatch(f.id)}<span><strong>${esc(f.name)}</strong><em>${statusLabel(f.status)}</em></span></li>`).join('');
+
+    const html = `
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Costura y confección artesanal</p>
+          <h1>Detalles cosidos a mano para <em>bebés, mamás</em> y momentos especiales</h1>
+          <p class="lead">Neceseres, sacos, bolsos, toallas y recuerdos únicos. Elige tu tela, añade sus iniciales bordadas a mano y crea tu pack con un ${CFG.pack.discountPercent}% de descuento.</p>
+          <div class="hero-cta">
+            <a class="btn" href="#/coleccion/baby">Descubrir colecciones</a>
+            <a class="btn btn-ghost" href="#/?s=como-funciona">¿Cómo funciona?</a>
+          </div>
+          <div class="limited-badge" role="note"><span class="dot" aria-hidden="true"></span> Ediciones limitadas · sujetas a disponibilidad de telas</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          ${heroItems.map(([id, fab, emb, ch], i) => `<div class="hero-piece hp-${i}">${Art.render(product(id), { fabrics: [fab], embroidery: emb, charms: ch.map((c) => byId(DATA.charms, c)) })}</div>`).join('')}
+          <svg class="hero-thread" viewBox="0 0 500 400"><path d="M20 360C120 300 60 200 180 210S330 330 420 220 470 60 380 40" fill="none" stroke="#c98f86" stroke-width="2" stroke-dasharray="7 6"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="colecciones">
+      <div class="container">
+        <header class="section-head reveal"><p class="eyebrow">Colecciones</p><h2>Encuentra tu pieza</h2></header>
+        <div class="coll-grid">${collCards}</div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="como-funciona">
+      <div class="container">
+        <header class="section-head reveal"><p class="eyebrow">Encargos sin complicaciones</p><h2>¿Cómo funciona?</h2>
+          <p class="muted">No hay pagos en la web: cada encargo se confirma contigo personalmente por email.</p></header>
+        <ol class="steps">
+          <li class="reveal"><span class="step-n">1</span><h3>Elige</h3><p>Explora las colecciones y escoge tus productos favoritos.</p></li>
+          <li class="reveal"><span class="step-n">2</span><h3>Personaliza</h3><p>Tela, iniciales bordadas a mano y charms. La vista previa cambia al momento.</p></li>
+          <li class="reveal"><span class="step-n">3</span><h3>Crea tu pack</h3><p>Combina productos de distintas colecciones y obtén un ${CFG.pack.discountPercent}% de descuento automático.</p></li>
+          <li class="reveal"><span class="step-n">4</span><h3>¡Lo quiero!</h3><p>Envía tu encargo y te escribimos para confirmar telas, plazos y envío.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="quienes-somos">
+      <div class="container about">
+        <div class="about-art reveal" aria-hidden="true">
+          ${Art.render(product('nombre-bebe'), { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } })}
+        </div>
+        <div class="about-copy reveal">
+          <p class="eyebrow">Quiénes somos</p>
+          <h2>Hecho a mano, pensado con cariño</h2>
+          <p>Detallarte HANDMADE nace en un pequeño taller de costura con una idea sencilla: que las cosas que acompañan a tu bebé y a ti en el día a día sean bonitas, prácticas y únicas.</p>
+          <p>Cortamos, cosemos y bordamos cada pieza a mano, una a una. Trabajamos con tiradas cortas de telas seleccionadas, por eso nuestras <strong>ediciones son limitadas</strong>: cuando una tela se termina, da paso a la siguiente.</p>
+          <ul class="ticks">
+            <li>Telas de algodón, lino y muselina seleccionadas</li>
+            <li>Bordado de iniciales a mano</li>
+            <li>Atención personalizada en cada encargo</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="telas">
+      <div class="container">
+        <header class="section-head reveal"><p class="eyebrow">Disponibilidad de telas</p><h2>Las telas de esta temporada</h2>
+          <p class="muted">Trabajamos con cantidades limitadas de cada tela. La disponibilidad se confirma siempre al revisar tu encargo.</p></header>
+        <ul class="fabric-list reveal">${fabricsList}</ul>
+        ${notice('reveal')}
+      </div>
+    </section>
+
+    <section class="section" id="instagram">
+      <div class="container">
+        <header class="section-head reveal"><p class="eyebrow">Instagram</p><h2>@${esc(CFG.instagram.user)}</h2>
+          <p class="muted">Lo último del taller. Pulsa en una publicación para verla en grande.</p></header>
+        <div class="ig-grid" id="ig-grid"><p class="muted">Cargando publicaciones…</p></div>
+        <p class="center"><a class="btn btn-ghost" href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">Seguir en Instagram</a></p>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="contacto">
+      <div class="container contact">
+        <div class="reveal">
+          <p class="eyebrow">Contacto</p>
+          <h2>¿Hablamos?</h2>
+          <p>¿Tienes una idea, un evento o dudas sobre una tela? Escríbenos y te responderemos lo antes posible.</p>
+          <ul class="contact-list">
+            <li><span aria-hidden="true">✉</span> <a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a></li>
+            <li><span aria-hidden="true">◎</span> <a href="https://instagram.com/${encodeURIComponent(CFG.instagram.user)}" target="_blank" rel="noopener">@${esc(CFG.instagram.user)}</a></li>
+            ${CFG.contact.whatsapp ? `<li><span aria-hidden="true">✆</span> <a href="https://wa.me/${encodeURIComponent(CFG.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
+            <li><span aria-hidden="true">⌂</span> ${esc(CFG.contact.location)}</li>
+          </ul>
+        </div>
+        <form class="form card reveal" id="contact-form" novalidate>
+          <div class="field"><label for="c-name">Nombre</label><input id="c-name" name="nombre" required autocomplete="name"></div>
+          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="c-msg">Mensaje</label><textarea id="c-msg" name="mensaje" rows="4" required></textarea></div>
+          <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use estos datos para responder a mi consulta.</label>
+          <button class="btn" type="submit">Enviar mensaje</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>`;
+
+    return {
+      html,
+      mount(root) {
+        loadInstagram($('#ig-grid', root));
+        $('#contact-form', root).addEventListener('submit', onContactSubmit);
+      },
+    };
+  }
+  function statusLabel(s) {
+    return { disponible: 'Disponible', ultimos: 'Últimos metros', agotada: 'Agotada' }[s];
+  }
+
+  /* ===================== COLECCIÓN ===================== */
+  function viewCollection(id) {
+    const c = collection(id);
+    let idx = 0;
+    const lines = c.lines.map((l) => {
+      if (l.comingSoon) {
+        return `<section class="line reveal" id="${l.id}"><header class="line-head"><h2>${esc(l.name)}</h2><p class="muted">${esc(l.desc)}</p></header>
+          <div class="coming-soon card"><span class="cs-icon" aria-hidden="true">🧵</span><div><h3>Próximamente</h3><p>Estamos preparando la ${esc(l.name.toLowerCase())}. Si te interesa, escríbenos y te avisamos en cuanto esté lista.</p>
+          <a class="btn btn-sm btn-ghost" href="#/?s=contacto">Avisadme</a></div></div></section>`;
+      }
+      const ps = DATA.products.filter((p) => p.line === l.id);
+      return `<section class="line" id="${l.id}"><header class="line-head reveal"><h2>${esc(l.name)}</h2><p class="muted">${esc(l.desc)}</p></header>
+        <div class="grid">${ps.map((p) => productCard(p, idx++)).join('')}</div></section>`;
+    }).join('');
+    const subnav = c.lines.map((l) => `<a href="#/coleccion/${id}?s=${l.id}">${esc(l.name.replace('Detallarte ', ''))}</a>`).join('');
+    return {
+      title: c.name,
+      html: `<section class="page-hero"><div class="container">
+          <nav class="crumbs" aria-label="Migas de pan"><a href="#/">Inicio</a> / <span>${esc(c.name)}</span></nav>
+          <h1>${esc(c.name)}</h1><p class="lead">${esc(c.intro)}</p>
+          <nav class="subnav" aria-label="Líneas de ${esc(c.name)}">${subnav}</nav>
+        </div></section>
+        <div class="container">${notice('notice-slim')}${lines}</div>`,
+    };
+  }
+
+  /* ===================== PRODUCTO / CONFIGURADOR ===================== */
+  function viewProduct(id, query) {
+    const p = product(id);
+    const c = collection(p.collection);
+    const editing = query.get('editar') && pack.items.find((x) => x.uid === query.get('editar') && x.productId === id);
+    const st = editing
+      ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '' }
+      : { fabrics: p.fabrics === 2 ? [defaultFabric(0), defaultFabric(5)] : [defaultFabric(0)], embOn: p.embroidery === 'name', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco' }, charms: new Set(), qty: 1, notes: '' };
+
+    const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${slot ? 'Segunda tela' : 'Tela'}">
+      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
+    </div><p class="sw-name" data-sw-name="${slot}"></p>`;
+
+    const isName = p.embroidery === 'name';
+    const embMax = isName ? 12 : CFG.embroidery.maxInitials;
+    const embPriceNote = isName
+      ? (CFG.embroidery.namePriceIncluded ? 'El bordado del nombre está incluido en el precio.' : `+${money(CFG.embroidery.pricePerInitial)}`)
+      : `Bordado a mano · +${money(CFG.embroidery.pricePerInitial)} por inicial (máx. ${CFG.embroidery.maxInitials}).`;
+
+    const related = DATA.products.filter((x) => x.line === p.line && x.id !== p.id).concat(DATA.products.filter((x) => x.collection !== p.collection && x.price < 40).slice(0, 2)).slice(0, 4);
+
+    const html = `
+    <div class="container product-page">
+      <nav class="crumbs" aria-label="Migas de pan"><a href="#/">Inicio</a> / <a href="#/coleccion/${c.id}">${esc(c.name)}</a> / <a href="#/coleccion/${c.id}?s=${p.line}">${esc(lineOf(p).name)}</a> / <span>${esc(p.name)}</span></nav>
+      <div class="pp-grid">
+        <div class="pp-preview">
+          <div class="preview-stage" id="preview" aria-live="polite"></div>
+          <p class="preview-caption" id="preview-caption"></p>
+          <p class="preview-note">Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.</p>
+        </div>
+        <div class="pp-info">
+          <p class="eyebrow">${esc(lineOf(p).name)}</p>
+          <h1>${esc(p.name)}</h1>
+          <p class="pp-price"><span id="unit-price"></span> <small class="muted" id="price-breakdown"></small></p>
+          <p>${esc(p.description)}</p>
+          ${notice('notice-slim')}
+          <form id="configurator" class="configurator" novalidate>
+            <details class="acc" open>
+              <summary><span class="acc-n">1</span> ${p.fabrics === 2 ? 'Telas (combinación de 2)' : 'Tela'}</summary>
+              <div class="acc-body">
+                ${p.fabrics === 2 ? '<p class="label">Tela principal</p>' : ''}${fabricGroup(0)}
+                ${p.fabrics === 2 ? '<p class="label">Segunda tela</p>' + fabricGroup(1) : ''}
+                <p class="hint"><i class="sw-flag" aria-hidden="true">!</i> Últimos metros · Las telas agotadas no se pueden seleccionar.</p>
+              </div>
+            </details>
+            <details class="acc" ${isName ? 'open' : ''}>
+              <summary><span class="acc-n">2</span> ${isName ? 'Nombre bordado' : 'Personalización de bordado'}</summary>
+              <div class="acc-body">
+                ${isName ? '' : `<label class="switch"><input type="checkbox" id="emb-on" ${st.embOn ? 'checked' : ''}><span></span> Añadir iniciales bordadas a mano</label>`}
+                <div class="emb-fields" ${st.embOn ? '' : 'hidden'}>
+                  <div class="field"><label for="emb-text">${isName ? 'Nombre del bebé' : `Iniciales (hasta ${CFG.embroidery.maxInitials})`}</label>
+                    <input id="emb-text" maxlength="${embMax}" value="${esc(st.emb.text)}" autocomplete="off" ${isName ? '' : 'class="initials" placeholder="Ej. LMG"'} placeholder="${isName ? 'Ej. Lucía' : 'Ej. LMG'}"></div>
+                  <p class="label">Estilo de letra</p>
+                  <div class="chips" role="radiogroup" aria-label="Estilo de letra">${DATA.embroideryFonts.map((f) => `<button type="button" class="chip" role="radio" data-font="${f.id}" aria-checked="${st.emb.font === f.id}" style="font-family:${f.css}">${esc(f.name)}</button>`).join('')}</div>
+                  <p class="label">Color del hilo</p>
+                  <div class="threads" role="radiogroup" aria-label="Color del hilo">${DATA.threadColors.map((t) => `<button type="button" class="thread" role="radio" data-thread="${t.id}" aria-checked="${st.emb.thread === t.id}" title="${esc(t.name)}" style="--c:${t.hex}"><span class="sr-only">${esc(t.name)}</span></button>`).join('')}</div>
+                </div>
+                <p class="hint">${embPriceNote}</p>
+              </div>
+            </details>
+            <details class="acc">
+              <summary><span class="acc-n">3</span> Accesorios y charms</summary>
+              <div class="acc-body">
+                <div class="charm-list">${DATA.charms.map((ch) => `<label class="charm-opt"><input type="checkbox" value="${ch.id}" ${st.charms.has(ch.id) ? 'checked' : ''}><span class="charm-ico">${miniCharm(ch)}</span><span>${esc(ch.name)}</span><span class="muted">+${money(ch.price)}</span></label>`).join('')}</div>
+                <p class="hint">¿Buscas otro detalle? Cuéntanoslo en las notas.</p>
+              </div>
+            </details>
+            <details class="acc">
+              <summary><span class="acc-n">4</span> Ficha técnica</summary>
+              <div class="acc-body">
+                <table class="spec"><tbody>${p.dims.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}
+                  <tr><th scope="row">Confección</th><td>Artesanal, cosido a mano</td></tr>
+                  <tr><th scope="row">Cuidados</th><td>Lavado a 30 °C, del revés. No usar secadora.</td></tr></tbody></table>
+              </div>
+            </details>
+            <div class="field"><label for="notes">Notas para el taller (opcional)</label><textarea id="notes" rows="2" placeholder="Fecha del evento, preferencias, dudas…">${esc(st.notes)}</textarea></div>
+            <div class="buy-row">
+              <div class="qty" role="group" aria-label="Cantidad"><button type="button" data-qty="-1" aria-label="Menos">−</button><output id="qty">${st.qty}</output><button type="button" data-qty="1" aria-label="Más">+</button></div>
+              <button class="btn btn-lg" type="submit" id="add-btn">${editing ? 'Guardar cambios' : 'Añadir al encargo'}</button>
+            </div>
+            <p class="hint pack-hint">🎁 Combina 2 o más productos de cualquier colección y te aplicamos un ${CFG.pack.discountPercent}% de descuento automático.</p>
+          </form>
+        </div>
+      </div>
+      <section class="section related">
+        <header class="section-head"><h2>Combínalo en tu pack</h2></header>
+        <div class="grid">${related.map((r, i) => productCard(r, i + 2)).join('')}</div>
+      </section>
+    </div>`;
+
+    function current() {
+      return {
+        productId: p.id,
+        fabrics: p.fabrics === 2 ? [...st.fabrics] : [st.fabrics[0]],
+        embroidery: st.embOn && st.emb.text.trim() ? { text: st.emb.text.trim(), font: st.emb.font, thread: st.emb.thread } : null,
+        charms: [...st.charms],
+        qty: st.qty,
+        notes: st.notes.trim(),
+      };
+    }
+
+    function refresh(root) {
+      const item = current();
+      $('#preview', root).innerHTML = Art.render(p, { fabrics: item.fabrics, embroidery: item.embroidery, charms: item.charms.map((c) => byId(DATA.charms, c)) });
+      const fNames = item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
+      $('#preview-caption', root).textContent = `Tela: ${fNames}${item.embroidery ? ` · Bordado: "${item.embroidery.text}"` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
+      $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `<strong>${esc(f.name)}</strong> · ${statusLabel(f.status)}`; });
+      const u = unitPrice(item);
+      $('#unit-price', root).textContent = money(u);
+      const extras = [];
+      const ec = embroideryCost(p, item.embroidery);
+      if (ec) extras.push(`bordado ${money(ec)}`);
+      const cc = u - p.price - ec;
+      if (cc) extras.push(`charms ${money(cc)}`);
+      $('#price-breakdown', root).textContent = extras.length ? `(base ${money(p.price)} + ${extras.join(' + ')})` : '';
+      $('#qty', root).textContent = st.qty;
+    }
+
+    return {
+      title: p.name,
+      html,
+      mount(root) {
+        const form = $('#configurator', root);
+        form.addEventListener('click', (e) => {
+          const sw = e.target.closest('.swatch');
+          if (sw && !sw.disabled) {
+            st.fabrics[+sw.dataset.slot] = sw.dataset.fabric;
+            $$(`.swatch[data-slot="${sw.dataset.slot}"]`, form).forEach((b) => b.setAttribute('aria-checked', b === sw));
+            refresh(root);
+          }
+          const ch = e.target.closest('.chip[data-font]');
+          if (ch) { st.emb.font = ch.dataset.font; $$('.chip[data-font]', form).forEach((b) => b.setAttribute('aria-checked', b === ch)); refresh(root); }
+          const th = e.target.closest('.thread');
+          if (th) { st.emb.thread = th.dataset.thread; $$('.thread', form).forEach((b) => b.setAttribute('aria-checked', b === th)); refresh(root); }
+          const q = e.target.closest('[data-qty]');
+          if (q) { st.qty = Math.max(1, Math.min(99, st.qty + +q.dataset.qty)); refresh(root); }
+        });
+        const embOn = $('#emb-on', form);
+        if (embOn) embOn.addEventListener('change', () => {
+          st.embOn = embOn.checked;
+          $('.emb-fields', form).hidden = !st.embOn;
+          if (st.embOn) $('#emb-text', form).focus();
+          refresh(root);
+        });
+        $('#emb-text', form).addEventListener('input', (e) => {
+          let v = e.target.value;
+          if (!isName) v = v.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').toUpperCase().slice(0, CFG.embroidery.maxInitials);
+          else v = v.replace(/[<>]/g, '').slice(0, 12);
+          e.target.value = v;
+          st.emb.text = v;
+          refresh(root);
+        });
+        $$('.charm-opt input', form).forEach((cb) => cb.addEventListener('change', () => { cb.checked ? st.charms.add(cb.value) : st.charms.delete(cb.value); refresh(root); }));
+        $('#notes', form).addEventListener('input', (e) => (st.notes = e.target.value));
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (st.embOn && !st.emb.text.trim()) {
+            toast(isName ? 'Escribe el nombre que quieres bordar.' : 'Escribe las iniciales o desactiva el bordado.');
+            $('#emb-text', form).focus();
+            return;
+          }
+          if (editing) { pack.update(editing.uid, current()); toast('Cambios guardados en tu encargo.'); location.hash = '#/encargo'; return; }
+          pack.add(current());
+          const n = pack.count();
+          toast(n >= CFG.pack.minItems
+            ? `Añadido. ¡Tu pack ya tiene ${CFG.pack.discountPercent}% de descuento! <a href="#/encargo">Ver encargo →</a>`
+            : `Añadido a tu encargo. Añade otro producto y consigue un ${CFG.pack.discountPercent}% de descuento. <a href="#/encargo">Ver encargo →</a>`);
+          bump();
+        });
+        refresh(root);
+      },
+    };
+  }
+
+  function miniCharm(ch) {
+    const map = { heart: '♥', star: '★', moon: '☾', pearl: '●', bow: '🎀', pompom: '✿', letter: 'A', tag: '🏷' };
+    return `<span aria-hidden="true">${map[ch.icon] || '•'}</span>`;
+  }
+
+  /* ===================== ENCARGO / PACK ===================== */
+  function viewPack() {
+    if (!pack.items.length) {
+      return {
+        title: 'Mi encargo',
+        html: `<div class="container narrow empty-pack">
+          <nav class="crumbs" aria-label="Migas de pan"><a href="#/">Inicio</a> / <span>Mi encargo</span></nav>
+          <h1>Tu encargo está vacío</h1>
+          <p class="lead">Elige productos de cualquier colección, personalízalos y crea tu pack con un ${CFG.pack.discountPercent}% de descuento automático.</p>
+          <div class="coll-links">${DATA.collections.map((c) => `<a class="btn btn-ghost" href="#/coleccion/${c.id}">${esc(c.name)}</a>`).join('')}</div>
+        </div>`,
+      };
+    }
+    const t = totals(pack.items);
+    const collectionsInPack = new Set(pack.items.map((i) => product(i.productId).collection));
+    const suggestions = DATA.collections.filter((c) => !collectionsInPack.has(c.id)).map((c) => DATA.products.find((p) => p.collection === c.id && p.price < 30) || DATA.products.find((p) => p.collection === c.id)).slice(0, 3);
+
+    const rows = pack.items.map((it) => {
+      const p = product(it.productId);
+      const u = unitPrice(it);
+      const d = t.discountedUid === it.uid;
+      return `<li class="pack-item" data-uid="${it.uid}">
+        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="Editar ${esc(p.name)}">${Art.render(p, { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) })}</a>
+        <div class="pi-body">
+          <p class="eyebrow">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name)}</p>
+          <h3>${esc(p.name)}</h3>
+          <ul class="pi-spec">${describeItem(it).map(([k, v]) => `<li><span>${esc(k)}:</span> ${esc(v)}</li>`).join('')}</ul>
+          ${d ? `<p class="pi-discount">−${CFG.pack.discountPercent}% aplicado en una unidad (${money(-u * CFG.pack.discountPercent / 100)})</p>` : ''}
+          <div class="pi-actions">
+            <div class="qty qty-sm" role="group" aria-label="Cantidad"><button type="button" data-act="dec" aria-label="Menos">−</button><output>${it.qty}</output><button type="button" data-act="inc" aria-label="Más">+</button></div>
+            <a class="link" href="#/producto/${p.id}?editar=${it.uid}">Editar</a>
+            <button type="button" class="link link-danger" data-act="remove">Quitar</button>
+          </div>
+        </div>
+        <div class="pi-price"><strong>${money(u * it.qty)}</strong>${it.qty > 1 ? `<small class="muted">${money(u)} / ud.</small>` : ''}</div>
+      </li>`;
+    }).join('');
+
+    const progress = t.units >= CFG.pack.minItems
+      ? `<div class="pack-progress ok">🎉 ¡Pack conseguido! Se aplica un ${t.note}.</div>`
+      : `<div class="pack-progress">Añade ${CFG.pack.minItems - t.units} producto más de cualquier colección y obtén un ${CFG.pack.discountPercent}% de descuento.</div>`;
+
+    return {
+      title: 'Mi encargo',
+      html: `<div class="container">
+        <nav class="crumbs" aria-label="Migas de pan"><a href="#/">Inicio</a> / <span>Mi encargo</span></nav>
+        <header class="pack-head"><h1>Mi encargo</h1><p class="muted">Revisa tu pack. No se realiza ningún pago: al pulsar «¡Lo quiero!» nos llega tu encargo y te escribimos para confirmarlo.</p></header>
+        ${progress}
+        <div class="pack-grid">
+          <ul class="pack-list">${rows}</ul>
+          <aside class="summary card" aria-label="Resumen del encargo">
+            <h2>Resumen</h2>
+            <dl>
+              <div><dt>Artículos</dt><dd>${t.units}</dd></div>
+              <div><dt>Subtotal</dt><dd>${money(t.subtotal)}</dd></div>
+              <div class="disc ${t.discount ? '' : 'off'}"><dt>Descuento pack <small>${t.discount ? esc(t.note) : `desde ${CFG.pack.minItems} artículos`}</small></dt><dd>${t.discount ? '−' + money(t.discount) : '—'}</dd></div>
+              <div class="total"><dt>Total estimado</dt><dd>${money(t.total)}</dd></div>
+            </dl>
+            <p class="hint">Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas.</p>
+            <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">¡Lo quiero! ♥</button>
+            <button class="link link-danger" type="button" id="clear-btn">Vaciar encargo</button>
+          </aside>
+        </div>
+        ${suggestions.length ? `<section class="section"><header class="section-head"><h2>Completa tu pack con otras colecciones</h2></header><div class="grid">${suggestions.map((s, i) => productCard(s, i + 4)).join('')}</div></section>` : ''}
+      </div>`,
+      mount(root) {
+        $('.pack-list', root).addEventListener('click', (e) => {
+          const b = e.target.closest('[data-act]');
+          if (!b) return;
+          const uid = b.closest('.pack-item').dataset.uid;
+          const it = pack.items.find((x) => x.uid === uid);
+          if (b.dataset.act === 'remove') pack.remove(uid);
+          if (b.dataset.act === 'inc') { it.qty = Math.min(99, it.qty + 1); pack.save(); }
+          if (b.dataset.act === 'dec') { if (it.qty > 1) { it.qty--; pack.save(); } }
+          router();
+        });
+        $('#clear-btn', root).addEventListener('click', () => { if (confirm('¿Vaciar todo el encargo?')) { pack.clear(); router(); } });
+        $('#want-btn', root).addEventListener('click', openOrderModal);
+      },
+    };
+  }
+
+  function describeItem(it) {
+    const p = product(it.productId);
+    const out = [];
+    const fabs = it.fabrics.map((f) => byId(DATA.fabrics, f)?.name || f);
+    out.push([it.fabrics.length > 1 ? 'Telas' : 'Tela', fabs.join(' + ')]);
+    if (it.embroidery && it.embroidery.text) {
+      const f = byId(DATA.embroideryFonts, it.embroidery.font)?.name;
+      const th = byId(DATA.threadColors, it.embroidery.thread)?.name;
+      out.push([p.embroidery === 'name' ? 'Nombre bordado' : 'Bordado', `"${it.embroidery.text}" · letra ${f} · hilo ${th}`]);
+    } else out.push(['Bordado', 'Sin bordado']);
+    out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : 'Ninguno']);
+    if (it.notes) out.push(['Notas', it.notes]);
+    return out;
+  }
+
+  /* ===================== FORMULARIO DE PEDIDO ===================== */
+  function openOrderModal() {
+    const t = totals(pack.items);
+    openModal(`
+      <h2 id="modal-title">¡Lo quiero! ♥</h2>
+      <p class="muted">Déjanos tus datos y te escribiremos para confirmar telas, plazos y envío. <strong>No se realiza ningún pago ahora.</strong></p>
+      <div class="mini-summary">${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}<strong>Total estimado: ${money(t.total)}${t.discount ? ` <small>(incluye −${money(t.discount)} pack)</small>` : ''}</strong></div>
+      <form id="order-form" class="form" novalidate>
+        <div class="form-row">
+          <div class="field"><label for="o-name">Nombre y apellidos *</label><input id="o-name" name="nombre" required autocomplete="name"></div>
+          <div class="field"><label for="o-email">Email *</label><input id="o-email" name="email" type="email" required autocomplete="email"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="o-phone">Teléfono</label><input id="o-phone" name="telefono" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="o-city">Ciudad / Provincia</label><input id="o-city" name="ciudad" autocomplete="address-level2"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="o-date">¿Para cuándo lo necesitas?</label><input id="o-date" name="fecha" type="date"></div>
+          <div class="field"><label for="o-pref">Prefiero que me contactéis por</label>
+            <select id="o-pref" name="contacto"><option>Email</option><option>WhatsApp</option><option>Teléfono</option></select></div>
+        </div>
+        <div class="field"><label for="o-msg">Comentarios</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="Evento, regalo, dudas sobre telas…"></textarea></div>
+        <label class="check"><input type="checkbox" name="privacidad" required> Acepto que Detallarte use mis datos para gestionar este encargo. *</label>
+        <button class="btn btn-lg btn-block btn-love" type="submit">Enviar mi encargo</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>`);
+    $('#order-form').addEventListener('submit', onOrderSubmit);
+    setTimeout(() => $('#o-name').focus(), 50);
+  }
+
+  function validate(form) {
+    let ok = true;
+    $$('[required]', form).forEach((el) => {
+      const valid = el.type === 'checkbox' ? el.checked : el.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim()) : el.value.trim() !== '';
+      el.closest('.field, .check').classList.toggle('invalid', !valid);
+      el.setAttribute('aria-invalid', !valid);
+      if (!valid && ok) { el.focus(); ok = false; }
+    });
+    return ok;
+  }
+
+  function orderReference() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `DH-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+
+  function buildOrderText(ref, c) {
+    const t = totals(pack.items);
+    const L = [];
+    L.push(`NUEVO ENCARGO ${ref}`, '='.repeat(40), '');
+    L.push('CLIENTE');
+    L.push(`Nombre: ${c.nombre}`, `Email: ${c.email}`);
+    if (c.telefono) L.push(`Teléfono: ${c.telefono}`);
+    if (c.ciudad) L.push(`Ciudad / Provincia: ${c.ciudad}`);
+    if (c.fecha) L.push(`Fecha deseada: ${c.fecha}`);
+    L.push(`Contacto preferido: ${c.contacto}`, '');
+    L.push('PRODUCTOS', '-'.repeat(40));
+    pack.items.forEach((it, i) => {
+      const p = product(it.productId);
+      const u = unitPrice(it);
+      L.push(`${i + 1}. ${p.name} — ${lineOf(p).name} (${collection(p.collection).name})`);
+      L.push(`   Ref. producto: ${p.id}`);
+      describeItem(it).forEach(([k, v]) => L.push(`   ${k}: ${v}`));
+      L.push(`   Cantidad: ${it.qty} × ${money(u)} = ${money(u * it.qty)}`);
+      if (t.discountedUid === it.uid) L.push(`   Descuento pack: −${CFG.pack.discountPercent}% en 1 unidad`);
+      L.push('');
+    });
+    L.push('-'.repeat(40));
+    L.push(`Artículos: ${t.units}`, `Subtotal: ${money(t.subtotal)}`);
+    L.push(`Descuento pack: ${t.discount ? '−' + money(t.discount) + ' (' + t.note + ')' : 'no aplica'}`);
+    L.push(`TOTAL ESTIMADO: ${money(t.total)}`, '');
+    if (c.comentarios) L.push('COMENTARIOS', c.comentarios, '');
+    L.push('Envío y plazos pendientes de confirmar con el cliente según disponibilidad de telas.');
+    return { text: L.join('\n'), totals: t };
+  }
+
+  async function onOrderSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    if (!validate(form)) return;
+    const c = Object.fromEntries(new FormData(form).entries());
+    const ref = orderReference();
+    const { text, totals: t } = buildOrderText(ref, c);
+    const btn = $('button[type="submit"]', form);
+    const status = $('.form-status', form);
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    const res = await sendEmail({
+      subject: `Nuevo encargo ${ref} · ${c.nombre} · ${money(t.total)}`,
+      fields: { referencia: ref, nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, total_estimado: money(t.total), encargo: text },
+      text,
+      replyTo: c.email,
+    });
+    if (res.ok) {
+      const summary = text;
+      pack.clear();
+      $('#modal-content').innerHTML = `<div class="success">
+        <div class="success-ico" aria-hidden="true">♥</div>
+        <h2 id="modal-title">¡Gracias, ${esc(c.nombre.split(' ')[0])}!</h2>
+        <p>${res.via === 'mailto' ? 'Se ha abierto tu programa de correo con el encargo ya redactado. Solo tienes que pulsar <strong>Enviar</strong>.' : 'Hemos recibido tu encargo. Te escribiremos muy pronto a <strong>' + esc(c.email) + '</strong> para confirmar los detalles.'}</p>
+        <p class="ref">Referencia: <strong>${ref}</strong></p>
+        <details class="acc"><summary>Ver resumen enviado</summary><pre class="order-pre">${esc(summary)}</pre></details>
+        <a class="btn" href="#/" data-close>Volver al inicio</a></div>`;
+      router();
+    } else {
+      btn.disabled = false; btn.textContent = 'Enviar mi encargo';
+      status.innerHTML = `No se ha podido enviar. Inténtalo de nuevo o escríbenos a <a href="mailto:${esc(CFG.orderEmail || CFG.contact.email)}">${esc(CFG.orderEmail || CFG.contact.email)}</a>.`;
+    }
+  }
+
+  async function onContactSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    if (!validate(form)) return;
+    const c = Object.fromEntries(new FormData(form).entries());
+    const btn = $('button[type="submit"]', form);
+    const status = $('.form-status', form);
+    btn.disabled = true;
+    const text = `MENSAJE DE CONTACTO\n\nNombre: ${c.nombre}\nEmail: ${c.email}\n\n${c.mensaje}`;
+    const res = await sendEmail({ subject: `Contacto web · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, mensaje: c.mensaje }, text, replyTo: c.email });
+    btn.disabled = false;
+    if (res.ok) {
+      form.reset();
+      status.textContent = res.via === 'mailto' ? 'Se ha abierto tu programa de correo con el mensaje.' : '¡Mensaje enviado! Te responderemos pronto.';
+      status.className = 'form-status ok';
+    } else {
+      status.textContent = 'No se ha podido enviar. Escríbenos directamente por email.';
+      status.className = 'form-status err';
+    }
+  }
+
+  /**
+   * Envía un email a Detallarte. Usa FormSubmit (AJAX) si hay orderEmail
+   * configurado; si falla o no hay, abre el cliente de correo (mailto).
+   */
+  async function sendEmail({ subject, fields, text, replyTo }) {
+    const to = CFG.orderEmail;
+    if (to && CFG.formEndpoint) {
+      try {
+        const r = await fetch(CFG.formEndpoint + encodeURIComponent(to), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ ...fields, _subject: subject, _replyto: replyTo, _template: 'box', _captcha: 'false' }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && String(j.success) === 'true') return { ok: true, via: 'api' };
+      } catch (err) { /* sigue al plan B */ }
+    }
+    const mail = to || CFG.contact.email;
+    if (!mail) return { ok: false };
+    const body = text.length > 1800 ? text.slice(0, 1800) + '\n…' : text;
+    window.location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return { ok: true, via: 'mailto' };
+  }
+
+  /* ===================== INSTAGRAM ===================== */
+  const demoPosts = [
+    { pid: 'bloom-saco', fab: 'liberty-floral', emb: null, caption: 'Saco de capazo Baby Bloom en floral Liberty 🌸 Quedan los últimos metros de esta tela.', likes: 248 },
+    { pid: 'essential-neceser-carro', fab: 'vichy-rosa', emb: { text: 'MLG', font: 'serif', thread: 'blanco' }, caption: 'El neceser Essential con iniciales bordadas a mano. ¿Lo reconocéis en el carro? 🤍', likes: 192 },
+    { pid: 'toalla-cloud', fab: 'seersucker-celeste', emb: { text: 'H', font: 'script', thread: 'azul' }, caption: 'Toalla Baby Cloud con capucha, recién salida del taller.', likes: 171 },
+    { pid: 'cruz-grande', fab: 'lino-natural', emb: { text: 'A', font: 'script', thread: 'dorado' }, caption: 'Cruces para bautizo: un recuerdo para toda la vida ✨', likes: 305 },
+    { pid: 'babita-bloom', fab: 'cerezas', emb: null, caption: 'Babitas cacahuete de cerezas 🍒 ¡Nuestra tela más pedida!', likes: 287 },
+    { pid: 'dream-bolso', fab: 'vichy-salvia', emb: { text: 'NR', font: 'round', thread: 'blanco' }, caption: 'Bolso Baby Dream con bolsillos exteriores. Todo a mano en el paseo.', likes: 164 },
+    { pid: 'nombre-bebe', fab: 'muselina-rosa', emb: { text: 'Martina', font: 'script', thread: 'blanco' }, caption: 'Bienvenida, Martina 💕 Nombres bordados en bastidor.', likes: 356 },
+    { pid: 'porta-anillos', fab: 'lino-natural', emb: { text: 'C&J', font: 'serif', thread: 'dorado' }, caption: 'Porta anillos para la boda de C & J 💍', likes: 223 },
+  ];
+  let igPosts = [];
+  async function loadInstagram(grid) {
+    if (!grid) return;
+    igPosts = [];
+    if (CFG.instagram.feedUrl) {
+      try {
+        const r = await fetch(CFG.instagram.feedUrl);
+        const j = await r.json();
+        const list = Array.isArray(j) ? j : j.posts || j.data || [];
+        igPosts = list.slice(0, 8).map((x) => ({ img: x.mediaUrl || x.media_url || x.thumbnailUrl || x.thumbnail_url, link: x.permalink, caption: x.caption || '', likes: x.likeCount || x.like_count }));
+      } catch (e) { igPosts = []; }
+    }
+    if (!igPosts.length) igPosts = demoPosts.map((d) => ({ ...d, link: `https://instagram.com/${CFG.instagram.user}` }));
+    grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile" data-i="${i}" aria-label="Ver publicación: ${esc(post.caption.slice(0, 60))}">
+        ${igMedia(post)}
+        <span class="ig-over"><span>♥ ${post.likes ?? ''}</span></span>
+      </button>`).join('');
+    grid.addEventListener('click', (e) => { const t = e.target.closest('.ig-tile'); if (t) openIg(+t.dataset.i); });
+  }
+  function igMedia(post) {
+    if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy">`;
+    const p = product(post.pid);
+    return `<span class="ig-bg" style="--bg:${byId(DATA.fabrics, post.fab).tone}">${Art.render(p, { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb })}</span>`;
+  }
+  const liked = new Set();
+  function openIg(i) {
+    const post = igPosts[i];
+    const n = igPosts.length;
+    openModal(`<div class="ig-modal">
+        <div class="ig-modal-media">${igMedia(post)}</div>
+        <div class="ig-modal-body">
+          <p class="ig-user"><span class="ig-avatar" aria-hidden="true">D</span> <strong id="modal-title">@${esc(CFG.instagram.user)}</strong></p>
+          <p>${esc(post.caption)}</p>
+          <div class="ig-actions">
+            <button type="button" class="ig-like ${liked.has(i) ? 'on' : ''}" aria-pressed="${liked.has(i)}">♥ <span>${(post.likes || 0) + (liked.has(i) ? 1 : 0)}</span></button>
+            <a href="${esc(post.link)}" target="_blank" rel="noopener" class="link">Ver en Instagram ↗</a>
+          </div>
+          ${post.pid ? `<a class="btn btn-sm" href="#/producto/${post.pid}" data-close>Personalizar este producto</a>` : ''}
+          <div class="ig-nav"><button type="button" class="btn btn-ghost btn-sm" data-ig="${(i - 1 + n) % n}">← Anterior</button><button type="button" class="btn btn-ghost btn-sm" data-ig="${(i + 1) % n}">Siguiente →</button></div>
+        </div></div>`, 'modal-wide');
+    const m = $('#modal-content');
+    $('.ig-like', m).addEventListener('click', (e) => {
+      liked.has(i) ? liked.delete(i) : liked.add(i);
+      const b = e.currentTarget;
+      b.classList.toggle('on', liked.has(i));
+      b.setAttribute('aria-pressed', liked.has(i));
+      $('span', b).textContent = (post.likes || 0) + (liked.has(i) ? 1 : 0);
+    });
+    $$('[data-ig]', m).forEach((b) => b.addEventListener('click', () => openIg(+b.dataset.ig)));
+  }
+
+  /* ===================== MODAL / TOAST / VARIOS ===================== */
+  let lastFocus = null;
+  function openModal(html, cls = '') {
+    const modal = $('#modal');
+    if (!modal.open) lastFocus = document.activeElement;
+    $('#modal-content').innerHTML = html;
+    modal.className = 'modal ' + cls;
+    if (!modal.open) modal.showModal();
+  }
+  function closeModal() {
+    const modal = $('#modal');
+    if (modal.open) modal.close();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function toast(html) {
+    const t = $('#toast');
+    t.innerHTML = html;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 4200);
+  }
+  function updateBadge() {
+    const n = pack.count();
+    $$('.pack-count').forEach((el) => { el.textContent = n; el.hidden = n === 0; });
+  }
+  function bump() {
+    const b = $('.pack-btn');
+    b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+  }
+  function viewNotFound() {
+    return { title: 'Página no encontrada', html: `<div class="container narrow empty-pack"><h1>Ups, este hilo no lleva a ninguna parte</h1><p class="lead">La página que buscas no existe.</p><a class="btn" href="#/">Volver al inicio</a></div>` };
+  }
+  let io;
+  function observeReveal() {
+    if (!('IntersectionObserver' in window)) { $$('.reveal').forEach((el) => el.classList.add('in')); return; }
+    io = io || new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px 0px' });
+    $$('.reveal:not(.in)').forEach((el) => io.observe(el));
+  }
+
+  /* ===================== ARRANQUE ===================== */
+  function init() {
+    Art.injectDefs();
+    const modal = $('#modal');
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.closest('[data-close]')) closeModal();
+    });
+    modal.addEventListener('close', () => { if (lastFocus && lastFocus.focus) lastFocus.focus(); });
+    $('.nav-toggle').addEventListener('click', () => {
+      const open = document.body.classList.toggle('nav-open');
+      $('.nav-toggle').setAttribute('aria-expanded', open);
+    });
+    $('#year').textContent = new Date().getFullYear();
+    window.addEventListener('hashchange', router);
+    updateBadge();
+    router();
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();

@@ -1,1 +1,61 @@
-# detallarte
+# Detallarte HANDMADE
+
+Web de **Detallarte HANDMADE**, costura y confección artesanal para bebés, mamás y ocasiones especiales.
+
+Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compilación). Se puede publicar tal cual en GitHub Pages, Netlify, Vercel o cualquier hosting.
+
+## Qué incluye
+
+- **Inicio**: logotipo, banner principal, aviso de *ediciones limitadas sujetas a disponibilidad de telas*, colecciones, cómo funciona, Quiénes somos, disponibilidad de telas, feed de Instagram interactivo (con lightbox) y contacto.
+- **Colecciones**: Mum & Beauty, Baby, Extras (con hueco «Próximamente» para la funda de hamaca) y Special, con todas sus líneas y productos.
+- **Configurador de producto** en cada ficha:
+  1. Selector de telas: la vista previa se redibuja con la tela elegida. Las telas agotadas no se pueden elegir y las que quedan en «últimos metros» van marcadas. El Saquito Baby Bloom permite combinar 2 telas.
+  2. Bordado: hasta 3 iniciales bordadas a mano (+4 € por inicial), con estilo de letra y color de hilo, y vista previa simulada. En «Nombre de bebé bordado» se borda el nombre completo.
+  3. Accesorios y charms: se ven colgando en la vista previa.
+  4. Ficha técnica con medidas.
+- **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento** en el artículo de menor precio.
+- **«¡Lo quiero!»**: abre un formulario con los datos de contacto. Al enviarlo, llega a Detallarte un **email con la configuración exacta del encargo** (referencia, telas, bordado, charms, cantidades, precios y descuento). **No se procesan pagos.**
+
+## Ver la web en local
+
+```bash
+python3 -m http.server 8000
+# abre http://localhost:8000
+```
+
+## Configuración (`js/config.js`)
+
+| Opción | Para qué sirve |
+| --- | --- |
+| `orderEmail` | Email que recibe los encargos y los mensajes de contacto. |
+| `contact.email`, `contact.whatsapp` | Datos de contacto públicos. |
+| `instagram.user` | Usuario de Instagram. |
+| `instagram.feedUrl` | (Opcional) URL JSON de un feed real (p. ej. Behold.so). Si se deja vacío, se muestra un feed de muestra. |
+| `embroidery.pricePerInitial` | Precio por inicial bordada. |
+| `pack.discountPercent` / `pack.discountMode` | Porcentaje de descuento del pack y cómo se aplica: `'cheapest'` (al artículo más barato) o `'additional'` (a todos menos el más caro). |
+
+### Envío de emails
+
+Los formularios envían a través de [FormSubmit](https://formsubmit.co), un servicio gratuito que no necesita servidor propio. **La primera vez** que alguien envíe un formulario, FormSubmit mandará un email de activación a `orderEmail`; hay que confirmarlo una sola vez. Si el servicio no responde, la web abre el programa de correo del cliente con el encargo ya redactado (mailto).
+
+## Catálogo, precios y fotos (`js/data.js`)
+
+- Los **productos** (nombre, descripción, precio, medidas…), las **telas** (con su estado `disponible` / `ultimos` / `agotada`), los colores de hilo y los charms se editan en `js/data.js`. **Los precios actuales son orientativos.**
+- **Fotos reales**: guárdalas en `assets/img/productos/` y añádelas al producto por tela:
+  ```js
+  photos: { 'vichy-rosa': 'assets/img/productos/essential-vichy-rosa.jpg' }
+  ```
+  Cuando haya foto para la tela elegida, se mostrará la foto (con el bordado superpuesto). Si no la hay, se usa la ilustración generada.
+- Para añadir una **tela nueva**: añádela a `fabrics` en `data.js` y define su estampado en `patterns` dentro de `js/illustrations.js`.
+
+## Estructura
+
+```
+index.html            Página principal y estructura común
+css/styles.css        Estilos
+js/config.js          Configuración (email, Instagram, precios, descuentos)
+js/data.js            Catálogo: telas, colecciones, productos, charms
+js/illustrations.js   Ilustraciones SVG de los productos (telas, bordado, charms)
+js/app.js             Navegación, configurador, encargo y formularios
+assets/               Logotipo, favicon e imágenes
+```
