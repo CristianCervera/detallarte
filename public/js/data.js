@@ -124,7 +124,8 @@
   /* ---------------- PRODUCTOS ----------------
    * shape: tipo de ilustración + variantes (ver js/illustrations.js)
    * fabrics: nº de telas a elegir (1 o 2)
-   * embroidery: 'initials' | 'name' | false
+   * embroidery: 'initials' | 'name' | 'custom' (texto libre sin coste: embLabel/embPlaceholder) | false
+   * charms: false → sin «Los detalles» · fixedFabric: true → sin elegir tela · isNew: true → etiqueta NEW
    */
   const products = [
     /* ===== MUM & BEAUTY ===== */
@@ -167,6 +168,7 @@
       dims: [['Medidas', '36 × 14 cm'], ['Forma', 'Tipo sobre'], ['Interior', 'Acolchado'], ['Detalle', 'Volantes'], ['Cierre', 'Solapa']],
       shape: { type: 'pouch', w: 320, h: 120, flap: true, ruffle: true },
       description: 'Funda tipo sobre, acolchada y rematada con volantes. Protege la plancha en la maleta o el cajón y se cierra con solapa.',
+      charms: false,
       embroidery: false,
     },
     {
@@ -217,12 +219,15 @@
       id: 'woman-chaleco',
       collection: 'woman', line: 'chalecos',
       name: 'Chaleco Detallarte',
-      short: 'Chaleco acolchado, cosido a mano.',
+      short: 'Acolchado, con lazos para cerrar.',
       description:
         'Chaleco cosido a mano en la tela que elijas. Estamos terminando un nuevo modelo: escríbenos y te contamos tallas y plazos.',
       price: 55,
-      dims: [['Tallas', 'XS a XL (a medida bajo consulta)'], ['Cierre', 'Botones'], ['Forro', 'Algodón']],
+      dims: [['Tallas', 'XS a XL (a medida bajo consulta)'], ['Cierre', 'Lazos'], ['Acabado', 'Ribete a contraste']],
       shape: { type: 'vest' },
+      charms: false,
+      photo: 'assets/img/productos/woman-chaleco.jpg',
+      description: 'Chaleco acolchado cosido a mano, ribeteado y cerrado con lazos. Escríbenos y te contamos tallas y plazos.',
       embroidery: false,
     },
     {
@@ -233,8 +238,12 @@
       description:
         'Fajín de tela con lazada a la espalda para marcar la cintura y dar un toque especial a cualquier vestido.',
       price: 25,
-      dims: [['Ancho', '7 cm'], ['Largo', '2,20 m (con lazada)'], ['Cierre', 'Lazada']],
+      dims: [['Ancho', 'Hasta 14 cm en el centro'], ['Cierre', 'Cintas para atar'], ['Interior', 'Entretela']],
       shape: { type: 'sash' },
+      charms: false,
+      photo: 'assets/img/productos/woman-fajin.jpg',
+      gallery: ['assets/img/productos/woman-fajin-2.jpg'],
+      description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido.',
       embroidery: false,
     },
     {
@@ -273,6 +282,7 @@
       shape: { type: 'sleepbag' },
       description: 'Saco de capazo acolchado de diseño básico que se cierra con lazos. Calentito y adaptable a la mayoría de capazos.',
       photo: 'assets/img/productos/calm-saco.jpg',
+      charms: false,
       embroidery: false,
     },
     {
@@ -306,6 +316,7 @@
       price: 89,
       dims: [['Medidas', '80 × 40 cm'], ['Cierre', 'Lazos'], ['Detalle', 'Volantes'], ['Relleno', 'Guata 150 g']],
       shape: { type: 'sleepbag', ruffle: true },
+      charms: false,
       embroidery: false,
     },
     {
@@ -318,6 +329,7 @@
       dims: [['Medidas', '40 × 30 × 12 cm'], ['Detalle', 'Volantes'], ['Enganche', 'Lazos'], ['Bolsillos', 'Solo interiores']],
       shape: { type: 'bag', w: 240, h: 180, handles: 'stroller', ruffle: true },
       photo: 'assets/img/productos/bloom-bolso.jpg',
+      isNew: true,
       embroidery: false,
     },
     {
@@ -341,6 +353,7 @@
       price: 95,
       dims: [['Medidas', '85 × 40 cm'], ['Capucha', 'Se pone y se quita con botones'], ['Relleno', 'Guata 200 g'], ['Arneses', 'Aberturas de 5 puntos']],
       shape: { type: 'sleepbag', hood: true },
+      charms: false,
       embroidery: false,
     },
     {
@@ -367,6 +380,7 @@
       dims: [['Medidas', '80 × 80 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Capucha y bies']],
       shape: { type: 'towel', hood: true },
       photo: 'assets/img/productos/toalla-cloud.jpg',
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -378,6 +392,7 @@
       price: 25,
       dims: [['Medidas', '70 × 70 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Sin capucha']],
       shape: { type: 'towel', bias: true },
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -389,6 +404,7 @@
       price: 9,
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', rect: true },
+      charms: false,
       embroidery: false,
     },
     {
@@ -401,6 +417,7 @@
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', peanut: true },
       photo: 'assets/img/productos/babita-bloom.jpg',
+      charms: false,
       embroidery: false,
     },
     {
@@ -413,6 +430,7 @@
       dims: [['Medidas', '25 × 30 cm'], ['Cierre', 'Cuerdecita'], ['Telas', 'Una sola tela']],
       shape: { type: 'sack' },
       photo: 'assets/img/productos/saquito-essential.jpg',
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -426,6 +444,7 @@
       shape: { type: 'envelope', twoTone: true },
       fabrics: 2,
       photo: 'assets/img/productos/saquito-dream.jpg',
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -438,6 +457,7 @@
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Volantes en la solapa'], ['Cierre', 'Solapa']],
       shape: { type: 'envelope', ruffle: true },
       fabrics: 1,
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -449,6 +469,7 @@
       price: 28,
       dims: [['Medidas', '70 × 50 cm'], ['Forma', 'Rectangular'], ['Reverso', 'Impermeable']],
       shape: { type: 'changer' },
+      charms: false,
       embroidery: false,
     },
     {
@@ -460,6 +481,7 @@
       price: 36,
       dims: [['Medidas', '70 × 50 cm'], ['Detalle', 'Toalla intercambiable'], ['Reverso', 'Impermeable']],
       shape: { type: 'changer', towel: true },
+      charms: false,
       embroidery: false,
     },
     {
@@ -471,6 +493,7 @@
       price: 42,
       dims: [['Medidas abierto', '60 × 40 cm'], ['Detalle', 'Volantes en la solapa'], ['Reverso', 'Impermeable']],
       shape: { type: 'changer', portable: true, ruffle: true },
+      charms: false,
       embroidery: false,
     },
 
@@ -485,6 +508,7 @@
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Solapa interior'], ['Interior', 'Entretela']],
       shape: { type: 'book' },
       photo: 'assets/img/productos/funda-essential.jpg',
+      charms: false,
       embroidery: false,
     },
     {
@@ -498,6 +522,7 @@
       shape: { type: 'book', pocket: true, bow: true },
       photo: 'assets/img/productos/funda-soul.jpg',
       gallery: ['assets/img/productos/funda-soul-2.jpg'],
+      charms: false,
       embroidery: false,
     },
     {
@@ -509,6 +534,7 @@
       price: 32,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Interior', 'Portabolígrafo + 2 compartimentos'], ['Cierre', 'Cinta elástica']],
       shape: { type: 'book', compartments: true },
+      charms: false,
       embroidery: false,
     },
     {
@@ -521,6 +547,7 @@
       dims: [['Medidas', '30 × 22 cm'], ['Relleno', 'Fibra hipoalergénica'], ['Colgador', 'Cinta de raso']],
       shape: { type: 'cross', large: true },
       photo: 'assets/img/productos/cruz-grande.jpg',
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -533,6 +560,7 @@
       dims: [['Medidas', '10 × 7 cm'], ['Relleno', 'Fibra'], ['Venta', 'Por unidad (indica la cantidad)']],
       shape: { type: 'cross' },
       photo: 'assets/img/productos/cruz-bautizo.jpg',
+      charms: false,
       embroidery: 'initials',
     },
     {
@@ -540,37 +568,52 @@
       collection: 'special', line: 'bordados',
       name: 'Porta anillos para boda',
       short: 'Bordado a mano en bastidor.',
-      description: 'Porta alianzas en bastidor de madera, bordado a mano con los nombres, la fecha y una frase especial. Las alianzas se atan con un lazo.',
+      description: 'Porta alianzas en bastidor de madera, bordado a mano con vuestros nombres, la fecha del enlace y, si queréis, una frase especial, en los colores que elijáis. Las alianzas se atan con un lazo.',
       price: 30,
       dims: [['Bastidor', 'Ø 20 cm (madera)'], ['Bordado', 'Nombres, fecha y frase, a mano'], ['Alianzas', 'Atadas con lazo']],
       shape: { type: 'hoop' },
       photo: 'assets/img/productos/porta-anillos.jpg',
-      embroidery: 'initials',
+      charms: false,
+      fixedFabric: true,
+      embLabel: 'Nombres y fecha del enlace',
+      embPlaceholder: 'Ej. Pablo & Judit · 06.12.2025 · «El amor nunca deja de ser»',
+      embSample: 'Pablo & Judit',
+      embroidery: 'custom',
     },
     {
       id: 'saquito-arras',
       collection: 'special', line: 'bordados',
       name: 'Saquito para arras',
       short: 'Bordado a mano.',
-      description: 'Saquito con cordón de raso para guardar las arras, bordado con las iniciales.',
+      description: 'Saquito con cordón de raso para guardar las arras, bordado a mano con el texto que elijas y en los colores que quieras.',
       price: 22,
       dims: [['Medidas', '12 × 10 cm'], ['Cierre', 'Cordón de raso'], ['Bordado', 'A mano']],
       shape: { type: 'sack', small: true, coins: true },
       photo: 'assets/img/productos/saquito-arras.jpg',
-      embroidery: 'initials',
+      charms: false,
+      fixedFabric: true,
+      embLabel: 'Texto del bordado',
+      embPlaceholder: 'Ej. J & B',
+      embSample: 'J & B',
+      embroidery: 'custom',
     },
     {
       id: 'nombre-bebe',
       collection: 'special', line: 'bordados',
       name: 'Nombre de bebé bordado',
-      short: 'En bastidor, para decorar su habitación.',
-      description: 'Nombre del bebé bordado a mano sobre tela, presentado en bastidor de madera listo para colgar.',
+      short: 'Nombre y fecha bordados a mano en bastidor.',
+      description: 'Nombre del bebé y la fecha que quieras, bordados a mano sobre una tela especial para bordado y presentados en bastidor de madera listo para colgar. Tú eliges el texto y los colores del bordado.',
       price: 15,
-      dims: [['Bastidor', 'Ø 15 cm (madera)'], ['Nombre', 'Hasta 12 letras'], ['Bordado', 'A mano']],
+      dims: [['Bastidor', 'Ø 15–20 cm (madera)'], ['Bordado', 'A mano, colores a elegir'], ['Tela', 'Especial para bordado']],
       shape: { type: 'hoop' },
       photo: 'assets/img/productos/nombre-bebe.jpg',
       gallery: ['assets/img/productos/nombre-bebe-2.jpg', 'assets/img/productos/nombre-bebe-3.jpg'],
-      embroidery: 'name',
+      charms: false,
+      fixedFabric: true,
+      embLabel: 'Nombre y fecha',
+      embPlaceholder: 'Ej. Claudia · 18 noviembre 2022',
+      embSample: 'Claudia',
+      embroidery: 'custom',
     },
   ];
 

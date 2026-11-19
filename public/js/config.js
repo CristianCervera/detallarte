@@ -41,7 +41,7 @@ window.DETALLARTE_CONFIG = {
      *   posts: ['https://www.instagram.com/p/XXXXXXXXX/', 'https://www.instagram.com/reel/YYYYYYY/'],
      * Si hay feedUrl, se usa el feed; si no, estas publicaciones; si no hay
      * ninguna de las dos, se muestran piezas del catálogo. */
-    posts: ['https://www.instagram.com/p/DdT1J5XgnhW/'],
+    posts: [],
   },
 
   /* ---------- Fotografías del sitio ----------
@@ -55,15 +55,15 @@ window.DETALLARTE_CONFIG = {
    *   mum-beauty, woman, baby, extras, special   imagen de cada colección
    */
   photos: {
-    hero: 'assets/img/productos/bloom-bolso.jpg',
-    welcome: 'assets/img/productos/nombre-bebe-3.jpg',
+    banner: 'assets/img/productos/nombre-bebe-3.jpg', // fondo del banner de portada (ideal: foto del taller cosiendo, horizontal)
+    welcome: 'assets/img/productos/saquito-arras.jpg', // foto de «Nuestra esencia» (ideal: foto cosiendo en el taller)
     taller: 'assets/img/productos/saquito-arras.jpg',
     telas: '',
-    'mum-beauty': 'assets/img/productos/essential-neceser.jpg',
-    woman: '',
-    baby: 'assets/img/productos/dream-bolso.jpg',
-    extras: 'assets/img/productos/toalla-cloud.jpg',
-    special: 'assets/img/productos/cruz-grande.jpg',
+    'mum-beauty': 'assets/img/colecciones/mum-beauty.jpg',
+    woman: 'assets/img/colecciones/woman.jpg',
+    baby: 'assets/img/colecciones/baby.jpg',
+    extras: 'assets/img/colecciones/extras.jpg',
+    special: 'assets/img/colecciones/special.jpg',
   },
 
   /* ---------- Precios y descuentos ---------- */
@@ -76,11 +76,15 @@ window.DETALLARTE_CONFIG = {
   pack: {
     minItems: 2, // nº mínimo de artículos para considerarlo pack
     discountPercent: 5,
-    /* 'cheapest'   → 5 % sobre el artículo de menor precio del pack
+    /* 'total'      → 5 % sobre el total del encargo
+     * 'cheapest'   → 5 % sobre el artículo de menor precio del pack
      * 'additional' → 5 % sobre todos los artículos excepto el de mayor precio */
-    discountMode: 'cheapest',
+    discountMode: 'total',
     clubPercent: 10, // socias del Club Detallarte: 10 % en los packs en vez del 5 %
   },
+  /* Club Detallarte: se entra tras una compra de al menos minPurchase €;
+   * invitar a una amiga da referralPercent % extra en la siguiente compra. */
+  club: { minPurchase: 50, referralPercent: 5 },
   /* Descuento de bienvenida: se aplica sobre el total del primer encargo
    * (la clienta lo marca y Detallarte lo confirma al responder). */
   firstOrder: { discountPercent: 15 },

@@ -134,6 +134,7 @@
   /* ===================== PRECIOS ===================== */
   function embroideryCost(p, emb) {
     if (!emb || !emb.text) return 0;
+    if (p.embroidery === 'custom') return 0;
     if (p.embroidery === 'name') return CFG.embroidery.namePriceIncluded ? 0 : CFG.embroidery.pricePerInitial;
     return emb.text.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').length * CFG.embroidery.pricePerInitial;
   }
@@ -150,7 +151,10 @@
     const pct = packPct() / 100;
     let discount = 0, discountedUid = null, note = '';
     if (units.length >= CFG.pack.minItems) {
-      if (CFG.pack.discountMode === 'additional') {
+      if (CFG.pack.discountMode === 'total') {
+        discount = subtotal * pct;
+        note = t('{pct} % sobre el total del encargo', { pct: packPct() });
+      } else if (CFG.pack.discountMode === 'additional') {
         const sorted = [...units].sort((a, b) => b.price - a.price);
         discount = sorted.slice(1).reduce((a, u) => a + u.price * pct, 0);
         note = t('{pct} % en los artículos adicionales', { pct: packPct() });
@@ -199,6 +203,8 @@
     observeReveal();
   }
 
+  /* Tela de las piezas bordadas de Special (no se elige) */
+  const FIXED_FABRIC = 'lino-natural';
   /* Colecciones que en la barra inferior del móvil van dentro de «Más» */
   const MORE_TABS = ['extras', 'special'];
   function openMore() {
@@ -228,7 +234,7 @@
   function productCard(p, i = 0) {
     const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
     return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
-      <div class="p-media">${productImage(p, { fabrics: fab })}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t('Bordable')}</span>` : ''}<span class="p-quick">${t('Personalizar')}</span></div>
+      <div class="p-media">${productImage(p, { fabrics: fab })}<span class="p-badges">${p.isNew ? '<span class="p-badge p-new">NEW</span>' : ''}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t(p.embroidery === 'custom' ? 'Bordado personalizado' : 'Bordable')}</span>` : ''}</span><span class="p-quick">${t('Personalizar')}</span></div>
       <h3>${esc(p.name)}</h3>
       <p class="p-price">${money(p.price)}</p>
     </a>`;
@@ -261,38 +267,32 @@
 
   /* ===================== INICIO ===================== */
   function viewHome() {
-    const hero = sitePhoto('hero', Art.scene([
-      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: 300, y: 330, w: 480 },
-    ], { studio: true, tone: 'blush', w: 600, h: 760, label: t('Bolso para carro Detallarte') }), t('Bolso para carro con volantes y lazos, cosido a mano'));
-    const welcome = sitePhoto('welcome', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: t('Nombre bordado en bastidor') }), t('Nombre de bebé bordado a mano en bastidor'));
-    const ring = `<svg class="hero-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="ring-path" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1 -156 0"/></defs><text><textPath href="#ring-path" textLength="486">${esc(t('HECHO A MANO · DETALLARTE STUDIO · HECHO A MANO · DETALLARTE STUDIO ·'))}</textPath></text></svg>`;
-    const flowerSvg = `<svg class="hero-flower" viewBox="0 0 100 100" aria-hidden="true">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="50" cy="28" rx="17" ry="24" transform="rotate(${r} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="9" class="fc"/></svg>`;
+    const bannerSrc = CFG.photos && CFG.photos.banner;
+    const welcome = sitePhoto('welcome', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: t('El taller') }), t('El taller de Detallarte'));
     const sparkle = (cls) => `<svg class="spark ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.8 6.6 4.4 10.4 12 12-7.6 1.6-11.2 5.4-12 12-.8-6.6-4.4-10.4-12-12C7.6 10.4 11.2 6.6 12 0Z"/></svg>`;
-    const trend = product('dream-bolso');
     const cats = DATA.collections.map((c) => `<a class="cat reveal" href="#/coleccion/${c.id}"><span class="cat-img">${collImg(c.id)}</span><span class="cat-name">${esc(c.name)}</span></a>`).join('');
-    const arrivals = ['bloom-bolso', 'essential-neceser-carro', 'dream-saco', 'toalla-cloud'].map((id, i) => productCard(product(id), i * 2)).join('');
-    const more = ['beauty-cuadrado', 'cambiador-bloom', 'funda-soul', 'babita-bloom'].map((id, i) => productCard(product(id), i * 2 + 1)).join('');
     const fabrics = DATA.fabrics.map((f) => `<li class="fabric status-${f.status} reveal"><span class="fabric-sw">${Art.fabricCard(f.id)}</span><span class="fabric-name">${esc(f.name)}</span><span class="fabric-st">${statusLabel(f.status)}</span></li>`).join('');
 
     const html = `
-    <section class="hero2">
-      <svg class="hero2-wave" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true"><path d="M1440 0V600H0V520C260 520 380 380 640 380S1000 470 1180 330 1300 40 1440 0Z"/></svg>
-      <div class="container hero2-grid">
-        <div class="hero2-copy reveal">
-          <p class="label">${t('Hecho a mano en España')}</p>
-          <h1><span class="h1-caps">${t('Cosido a mano')}</span> <span class="script">${t('pensado para durar')}</span></h1>
-          <p class="lead">${t('Neceseres, sacos y bolsos para bebés, mamás y días especiales. Elige la tela, pide el bordado en las piezas que lo llevan y crea tu pack con descuento.')}</p>
-          <div class="hero-actions">
-            <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
-            <a class="btn btn-ghost" href="#/?s=como-funciona">${t('Cómo encargar')}</a>
-          </div>
-        </div>
-        <div class="hero2-media reveal">
-          <div class="arch">${hero}</div>
-          ${ring}${flowerSvg}
-          <a class="trend-card" href="#/producto/${trend.id}">
-            <span class="trend-txt"><small>${t('Lo más pedido')}</small><strong>${esc(trend.name)}</strong><span class="trend-go">${money(trend.price)} · ${t('Personalizar')} ${arrow()}</span></span>
-          </a>
+    <section class="banner${bannerSrc ? ' has-photo' : ''}" aria-label="${t('Colecciones')}">
+      ${bannerSrc ? `<img class="banner-bg" src="${esc(bannerSrc)}" alt="" fetchpriority="high" decoding="async">` : ''}
+      <div class="banner-inner">
+        <picture class="banner-logo">
+          <source srcset="assets/logo-detallarte-claro.png" media="(prefers-color-scheme: dark)">
+          <img src="assets/logo-detallarte.png" alt="Detallarte Handmade" width="668" height="600">
+        </picture>
+        <nav class="banner-colls" aria-label="${t('Colecciones')}">${DATA.collections.map((c) => `<a href="#/coleccion/${c.id}">${esc(c.name)}</a>`).join('')}</nav>
+      </div>
+    </section>
+
+    <section class="container intro">
+      <div class="intro-box reveal">
+        <p class="label">${t('Diseño propio · Hecho para ti')}</p>
+        <h1><span class="h1-caps">${t('Más que un detalle')}</span> <span class="script">${t('una forma de crear')}</span></h1>
+        <p class="lead">${t('En Detallarte diseñamos piezas con identidad propia, cuidando cada elección y cada acabado. Personaliza, combina y participa en el proceso para crear algo único, hecho a tu gusto y con nuestra esencia.')}</p>
+        <div class="hero-actions">
+          <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
+          <a class="btn btn-ghost" href="#/?s=como-funciona">${t('Personaliza el tuyo')}</a>
         </div>
       </div>
     </section>
@@ -310,10 +310,12 @@
       <div class="welcome-media reveal">${welcome}</div>
       <div class="welcome-box reveal">
         <p class="script welcome-hi">${t('Bienvenida')}</p>
-        <h2>${t('Somos Detallarte')}</h2>
-        <p class="welcome-sub">${t('Costura artesanal')}</p>
-        <p>${t('Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y vuestras.')}</p>
-        <p>${t('Cortamos, cosemos y bordamos cada pieza a mano, en tiradas cortas de telas escogidas una a una. Si una tela gusta mucho, intentamos reponerla.')}</p>
+        <h2>${t('Nuestra esencia')}</h2>
+        <p class="welcome-sub">${t('Diseño propio, creado para ti.')}</p>
+        <p>${t('Detallarte nace de una ilusión familiar: crear piezas especiales que combinan diseño, calidad y personalidad.')}</p>
+        <p>${t('Diseñamos y elaboramos cada producto cuidando cada detalle, apostando por una producción cercana y una forma propia de entender la personalización.')}</p>
+        <p>${t('Queremos que formes parte del proceso, que elijas, combines y aportes tu toque personal para convertir cada creación en algo único.')}</p>
+        <p class="welcome-quote">${t('Porque en Detallarte no solo creamos productos, damos forma a tus ideas.')}</p>
         <a class="btn" href="#/?s=contacto">${t('Escríbenos')}</a>
       </div>
     </section>
@@ -321,29 +323,16 @@
     <section class="container section-sm" id="club">
       <ul class="perks-grid">
         <li class="perk reveal"><span class="perk-big">${firstPct()}%</span><h3>${t('Primera compra')}</h3><p>${t('Te damos la bienvenida con un {pct} % de descuento en tu primer encargo.', { pct: firstPct() })}</p></li>
-        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3><p>${t('Únete al club y tus packs tendrán un {pct} % de descuento en vez del {base} %.', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
-          ${perks.club ? `<p class="perk-ok">${icon('sparkle')} ${t('Ya eres del Club')}</p>` : `<button type="button" class="btn btn-sm" id="join-club">${t('Unirme al Club')}</button>`}</li>
-        <li class="perk reveal"><span class="perk-big">${CFG.pack.discountPercent}%</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina 2 o más piezas de cualquier colección y te aplicamos un {pct} % de descuento automático.', { pct: CFG.pack.discountPercent })}</p></li>
+        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3><p>${t('Entras en el club al hacer una compra de al menos {min}. Desde entonces tus packs tienen un {pct} % de descuento en vez del {base} %.', { min: money(CFG.club.minPurchase), pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
+          <p class="perk-extra">${icon('heart')} ${t('Invita a una amiga y te regalamos un {pct} % extra en tu siguiente compra.', { pct: CFG.club.referralPercent })}</p>
+          ${perks.club ? `<p class="perk-ok">${icon('sparkle')} ${t('Ya eres del Club')}</p>` : `<button type="button" class="btn btn-sm" id="join-club">${t('Quiero ser del Club')}</button>`}</li>
+        <li class="perk reveal"><span class="perk-big">${CFG.pack.discountPercent}%</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina 2 o más piezas de cualquier colección y te descontamos un {pct} % del total del encargo.', { pct: CFG.pack.discountPercent })}</p></li>
       </ul>
     </section>
 
     <section class="container section-sm" id="colecciones">
       ${panelHead('Colecciones')}
       <div class="cats">${cats}</div>
-    </section>
-
-    <section class="container section-sm">
-      <div class="panel">
-        ${panelHead('Novedades', '#/coleccion/baby')}
-        <div class="p-grid">${arrivals}</div>
-      </div>
-    </section>
-
-    <section class="container section-sm">
-      <div class="panel">
-        ${panelHead('Para ti y para regalar', '#/coleccion/mum-beauty')}
-        <div class="p-grid">${more}</div>
-      </div>
     </section>
 
     <section class="container section-sm" id="como-funciona">
@@ -358,14 +347,13 @@
 
     <section class="container section-sm" id="telas">
       <div class="panel">
-        <div class="panel-head"><h2>${t('Telas de temporada')}</h2><p class="panel-note">${t('Telas escogidas una a una. Algunas se agotan, pero si una gusta mucho, la reponemos.')}</p></div>
+        <div class="panel-head"><h2>${t('Telas de temporada')}</h2><p class="panel-note">${t('Telas escogidas una a una. Sujetas a disponibilidad.')}</p></div>
         <ul class="fabric-grid">${fabrics}</ul>
       </div>
     </section>
 
     <section class="container section-sm" id="instagram">
       ${panelHead('@' + esc(CFG.instagram.user), `https://instagram.com/${encodeURIComponent(CFG.instagram.user)}`, 'Seguir')}
-      <div class="ig-embeds" id="ig-embeds" hidden></div>
       <div class="ig-grid" id="ig-grid"><p class="muted">${t('Cargando publicaciones…')}</p></div>
     </section>
 
@@ -414,7 +402,7 @@
     const lines = c.lines.filter((l) => !l.comingSoon);
     const soon = c.lines.filter((l) => l.comingSoon);
     const pre = query && lines.find((l) => l.id === query.get('s')) ? query.get('s') : 'all';
-    const chips = [['all', t('Todo')]].concat(lines.map((l) => [l.id, l.name.replace('Detallarte ', '')]))
+    const chips = lines.map((l) => [l.id, l.name.replace('Detallarte ', '')])
       .map(([v, lbl]) => `<button type="button" class="chip-filter" data-line="${v}" aria-pressed="${v === pre}">${esc(lbl)}</button>`).join('');
     return {
       title: c.name,
@@ -448,7 +436,7 @@
           $('#count', root).textContent = list.length === 1 ? t('1 pieza') : t('{n} piezas', { n: list.length });
           $$('.chip-filter', root).forEach((b) => b.setAttribute('aria-pressed', b.dataset.line === line));
         };
-        $('.filters', root).addEventListener('click', (e) => { const b = e.target.closest('.chip-filter'); if (b) { line = b.dataset.line; apply(); } });
+        $('.filters', root).addEventListener('click', (e) => { const b = e.target.closest('.chip-filter'); if (b) { line = line === b.dataset.line ? 'all' : b.dataset.line; apply(); } });
         $('#sort', root).addEventListener('change', (e) => { sort = e.target.value; apply(); });
         apply();
       },
@@ -461,8 +449,14 @@
     const c = collection(p.collection);
     const editing = query.get('editar') && pack.items.find((x) => x.uid === query.get('editar') && x.productId === id);
     const st = editing
-      ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '' }
-      : { fabrics: p.fabrics === 2 ? [defaultFabric(0), defaultFabric(5)] : [defaultFabric(0)], embOn: p.embroidery === 'name', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco' }, charms: new Set(), qty: 1, notes: '' };
+      ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', threads: [], ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '' }
+      : { fabrics: p.fabrics === 2 ? [defaultFabric(0), defaultFabric(5)] : [defaultFabric(0)], embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '' };
+    if (p.fixedFabric) st.fabrics = [FIXED_FABRIC];
+    if (p.embroidery === 'custom' && !st.emb.threads.length) st.emb.threads = [st.emb.thread || 'rosa'];
+    const isCustom = p.embroidery === 'custom';
+    const hasCharms = p.charms !== false;
+    let secN = 0;
+    const num = () => String(++secN).padStart(2, '0');
 
     const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${slot ? t('Segunda tela') : t('Tela')}">
       ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
@@ -492,7 +486,7 @@
           <p class="preview-note">${t('Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.')}</p>
         </div>
         <div class="pp-info">
-          <p class="label">${esc(lineOf(p).name)}</p>
+          <p class="label">${esc(lineOf(p).name)}${p.isNew ? ' <span class="p-badge p-new">NEW</span>' : ''}</p>
           <h1>${esc(p.name)}</h1>
           <p class="pp-price"><span id="unit-price"></span> <small id="price-breakdown"></small></p>
           <p class="pp-desc">${esc(p.description)}</p>
@@ -500,16 +494,27 @@
           ${p.embroidery ? '' : `<p class="pp-noemb">${t('Esta pieza no lleva bordado: el bordado está disponible en artículos seleccionados.')}</p>`}
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
-            <details class="acc" open>
-              <summary><span class="num" aria-hidden="true">01</span><span class="acc-title"><strong>${p.fabrics === 2 ? t('Las telas') : t('La tela')}</strong><small>${p.fabrics === 2 ? t('Combina dos telas de temporada') : t('{n} telas de temporada', { n: avail })}</small></span></summary>
+            ${p.fixedFabric ? '' : `<details class="acc" open>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${p.fabrics === 2 ? t('Las telas') : t('La tela')}</strong><small>${p.fabrics === 2 ? t('Combina dos telas de temporada') : t('{n} telas de temporada', { n: avail })}</small></span></summary>
               <div class="acc-body">
                 ${p.fabrics === 2 ? `<p class="label">${t('Tela principal')}</p>` : ''}${fabricGroup(0)}
                 ${p.fabrics === 2 ? `<p class="label">${t('Segunda tela')}</p>` + fabricGroup(1) : ''}
                 <p class="hint"><i class="sw-flag" aria-hidden="true">!</i> ${t('Últimos metros · Las telas agotadas no se pueden elegir.')}</p>
               </div>
-            </details>
-            ${p.embroidery ? `<details class="acc" ${isName ? 'open' : ''}>
-              <summary><span class="num" aria-hidden="true">02</span><span class="acc-title"><strong>${isName ? t('El nombre') : t('El bordado')}</strong><small>${isName ? t('Bordado a mano, incluido') : t('Iniciales a mano · +{price} por letra', { price: money(CFG.embroidery.pricePerInitial) })}</small></span></summary>
+            </details>`}
+            ${isCustom ? `<details class="acc" open>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('El bordado')}</strong><small>${t('Personalizado, sin coste adicional')}</small></span></summary>
+              <div class="acc-body">
+                <div class="field"><label for="emb-text">${t(p.embLabel || 'Texto del bordado')}</label>
+                  <textarea id="emb-text" rows="2" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${esc(t(p.embPlaceholder || ''))}">${esc(st.emb.text)}</textarea></div>
+                <p class="label">${t('Colores del bordado')}</p>
+                <div class="threads" role="group" aria-label="${t('Colores del bordado')}">${DATA.threadColors.map((th) => `<button type="button" class="thread" data-thread="${th.id}" aria-pressed="${st.emb.threads.includes(th.id)}" title="${esc(th.name)}"><span class="dot" style="--c:${th.hex}"></span><span class="sr-only">${esc(th.name)}</span></button>`).join('')}</div>
+                <p class="sw-name" id="thread-names"></p>
+                <p class="hint">${t('Elige uno o varios colores. El bordado está incluido en el precio y se hace sobre una tela especial para bordar.')}</p>
+              </div>
+            </details>` : ''}
+            ${p.embroidery && !isCustom ? `<details class="acc" ${isName ? 'open' : ''}>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${isName ? t('El nombre') : t('El bordado')}</strong><small>${isName ? t('Bordado a mano, incluido') : t('Iniciales a mano · +{price} por letra', { price: money(CFG.embroidery.pricePerInitial) })}</small></span></summary>
               <div class="acc-body">
                 ${isName ? '' : `<label class="switch"><input type="checkbox" id="emb-on" ${st.embOn ? 'checked' : ''}><span></span> ${t('Añadir iniciales bordadas a mano')}</label>`}
                 <div class="emb-fields" ${st.embOn ? '' : 'hidden'}>
@@ -523,15 +528,15 @@
                 <p class="hint">${embPriceNote}</p>
               </div>
             </details>` : ''}
-            <details class="acc">
-              <summary><span class="num" aria-hidden="true">${p.embroidery ? '03' : '02'}</span><span class="acc-title"><strong>${t('Los detalles')}</strong><small>${t('Charms y accesorios para hacerlo suyo')}</small></span></summary>
+            ${hasCharms ? `<details class="acc">
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('Los detalles')}</strong><small>${t('Charms y accesorios para hacerlo suyo')}</small></span></summary>
               <div class="acc-body">
                 <div class="charm-list">${DATA.charms.map((ch) => `<label class="charm-opt"><input type="checkbox" value="${ch.id}" ${st.charms.has(ch.id) ? 'checked' : ''}><span class="charm-ico">${miniCharm(ch)}</span><span>${esc(ch.name)}</span><span class="muted">+${money(ch.price)}</span></label>`).join('')}</div>
                 <p class="hint">${t('¿Buscas otro detalle? Cuéntanoslo en las notas.')}</p>
               </div>
-            </details>
+            </details>` : ''}
             <details class="acc">
-              <summary><span class="num" aria-hidden="true">${p.embroidery ? '04' : '03'}</span><span class="acc-title"><strong>${t('La ficha')}</strong><small>${t('Medidas y cuidados')}</small></span></summary>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('La ficha')}</strong><small>${t('Medidas y cuidados')}</small></span></summary>
               <div class="acc-body">
                 <div class="care-label"><h4>Detallarte · Handmade</h4>
                 <table class="spec"><tbody>${p.dims.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}
@@ -559,7 +564,7 @@
       return {
         productId: p.id,
         fabrics: p.fabrics === 2 ? [...st.fabrics] : [st.fabrics[0]],
-        embroidery: st.embOn && st.emb.text.trim() ? { text: st.emb.text.trim(), font: st.emb.font, thread: st.emb.thread } : null,
+        embroidery: st.embOn && st.emb.text.trim() ? (isCustom ? { text: st.emb.text.trim(), font: 'script', thread: st.emb.threads[0], threads: [...st.emb.threads] } : { text: st.emb.text.trim(), font: st.emb.font, thread: st.emb.thread }) : null,
         charms: [...st.charms],
         qty: st.qty,
         notes: st.notes.trim(),
@@ -568,9 +573,12 @@
 
     function refresh(root) {
       const item = current();
-      const cfg = { fabrics: item.fabrics, embroidery: item.embroidery, charms: item.charms.map((x) => byId(DATA.charms, x)) };
+      const emb = item.embroidery && isCustom ? { ...item.embroidery, text: item.embroidery.text.split(/\n+/)[0] } : item.embroidery;
+      const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)) };
       $('#preview', root).innerHTML = Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
-      const fNames = item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
+      const fNames = p.fixedFabric ? t('Tela especial para bordado') : item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
+      const tn = $('#thread-names', root);
+      if (tn) tn.textContent = st.emb.threads.map((id) => byId(DATA.threadColors, id).name).join(' · ');
       $('#preview-caption', root).textContent = `${fNames}${item.embroidery ? ` · «${item.embroidery.text}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
       $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
       const u = unitPrice(item);
@@ -601,6 +609,14 @@
           const ch = e.target.closest('.chip[data-font]');
           if (ch) { st.emb.font = ch.dataset.font; $$('.chip[data-font]', form).forEach((b) => b.setAttribute('aria-checked', b === ch)); refresh(root); }
           const th = e.target.closest('.thread');
+          if (th && isCustom) {
+            const id = th.dataset.thread, on = st.emb.threads.includes(id);
+            if (on && st.emb.threads.length === 1) return;
+            st.emb.threads = on ? st.emb.threads.filter((x) => x !== id) : [...st.emb.threads, id];
+            th.setAttribute('aria-pressed', !on);
+            refresh(root);
+            return;
+          }
           if (th) { st.emb.thread = th.dataset.thread; $$('.thread', form).forEach((b) => b.setAttribute('aria-checked', b === th)); refresh(root); }
           const q = e.target.closest('[data-qty]');
           if (q) { st.qty = Math.max(1, Math.min(99, st.qty + +q.dataset.qty)); refresh(root); }
@@ -615,7 +631,8 @@
         const embText = $('#emb-text', form);
         if (embText) embText.addEventListener('input', (e) => {
           let v = e.target.value;
-          if (!isName) v = v.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').toUpperCase().slice(0, CFG.embroidery.maxInitials);
+          if (isCustom) v = v.replace(/[<>]/g, '').slice(0, 120);
+          else if (!isName) v = v.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').toUpperCase().slice(0, CFG.embroidery.maxInitials);
           else v = v.replace(/[<>]/g, '').slice(0, 12);
           e.target.value = v;
           st.emb.text = v;
@@ -626,7 +643,7 @@
         $$('.pp-thumb', root).forEach((b) => b.addEventListener('click', () => openPhotos(photos, +b.dataset.photo, p.name)));
         const buyNow = $('#buy-now', form);
         if (buyNow) buyNow.addEventListener('click', () => {
-          if (st.embOn && !st.emb.text.trim()) { toast(isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.')); $('#emb-text', form).focus(); return; }
+          if (st.embOn && !st.emb.text.trim()) { toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.')); $('#emb-text', form).focus(); return; }
           pack.add(current());
           orderAfterRoute = true;
           location.hash = '#/encargo';
@@ -634,7 +651,7 @@
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           if (st.embOn && !st.emb.text.trim()) {
-            toast(isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.'));
+            toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.'));
             $('#emb-text', form).focus();
             return;
           }
@@ -789,13 +806,19 @@
     const p = product(it.productId);
     const out = [];
     const fabs = it.fabrics.map((f) => byId(DATA.fabrics, f)?.name || f);
-    out.push([it.fabrics.length > 1 ? t('Telas') : t('Tela'), fabs.join(' + ')]);
+    out.push([it.fabrics.length > 1 ? t('Telas') : t('Tela'), p.fixedFabric ? t('Tela especial para bordado') : fabs.join(' + ')]);
+    if (p.embroidery === 'custom' && it.embroidery && it.embroidery.text) {
+      out.push([t('Bordado personalizado'), it.embroidery.text.replace(/\n+/g, ' / ')]);
+      out.push([t('Colores del bordado'), (it.embroidery.threads || [it.embroidery.thread]).map((id) => byId(DATA.threadColors, id)?.name).join(', ')]);
+      if (it.notes) out.push([t('Notas'), it.notes]);
+      return out;
+    }
     if (it.embroidery && it.embroidery.text) {
       const f = byId(DATA.embroideryFonts, it.embroidery.font)?.name;
       const th = byId(DATA.threadColors, it.embroidery.thread)?.name;
       out.push([p.embroidery === 'name' ? t('Nombre bordado') : t('Bordado'), t('"{text}" · letra {font} · hilo {thread}', { text: it.embroidery.text, font: f, thread: th })]);
-    } else out.push([t('Bordado'), t('Sin bordado')]);
-    out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : t('Ninguno')]);
+    } else if (p.embroidery) out.push([t('Bordado'), t('Sin bordado')]);
+    if (p.charms !== false) out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : t('Ninguno')]);
     if (it.notes) out.push([t('Notas'), it.notes]);
     return out;
   }
@@ -822,7 +845,8 @@
             <select id="o-pref" name="contacto"><option value="Email">Email</option><option value="WhatsApp">WhatsApp</option><option value="Teléfono">${t('Teléfono')}</option></select></div>
         </div>
         <div class="field"><label for="o-msg">${t('Comentarios')}</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="${t('Evento, regalo, dudas sobre telas…')}"></textarea></div>
-        ${perks.club ? '' : `<label class="check"><input type="checkbox" name="club" value="Sí"> ${t('Quiero unirme al Club Detallarte ({pct} % en mis packs).', { pct: CFG.pack.clubPercent })}</label>`}
+        <div class="field"><label for="o-ref">${t('¿Te ha invitado una amiga? Escribe su nombre o email (opcional)')}</label><input id="o-ref" name="invita" autocomplete="off" enterkeyhint="done"></div>
+        ${perks.club || tot.total < CFG.club.minPurchase ? '' : `<label class="check"><input type="checkbox" name="club" value="Sí"> ${t('Quiero unirme al Club Detallarte ({pct} % en mis packs).', { pct: CFG.pack.clubPercent })}</label>`}
         <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para gestionar este encargo.')} *</label>
         <button class="btn btn-lg btn-block btn-love" type="submit">${icon('heart')} ${t('Enviar mi encargo')}</button>
         <p class="form-status" role="status" aria-live="polite"></p>
@@ -871,7 +895,9 @@
     if (c.ciudad) L.push(`Ciudad / Provincia: ${c.ciudad}`);
     if (c.fecha) L.push(`Fecha deseada: ${c.fecha}`);
     L.push(`Contacto preferido: ${c.contacto}`, `Idioma de la web: ${clientLang === 'en' ? 'Inglés (responder en inglés)' : 'Español'}`);
-    L.push(`Club Detallarte: ${perks.club ? 'dice ser socia (comprobar)' : c.club ? 'quiere unirse' : 'no'}`, `Primera compra: ${perks.first ? 'sí (comprobar)' : 'no indicada'}`, '');
+    L.push(`Club Detallarte: ${perks.club ? 'dice ser socia (comprobar)' : c.club ? 'quiere unirse (encargo de ' + money(tot.total) + ')' : 'no'}`, `Primera compra: ${perks.first ? 'sí (comprobar)' : 'no indicada'}`);
+    if (c.invita) L.push(`Invitada por: ${c.invita} (a quien invita le corresponde un ${CFG.club.referralPercent} % extra en su siguiente compra)`);
+    L.push('');
     L.push('PRODUCTOS', '-'.repeat(40));
     pack.items.forEach((it, i) => {
       const p = product(it.productId);
@@ -906,7 +932,7 @@
     btn.disabled = true; btn.textContent = t('Enviando…');
     const res = await sendEmail({
       subject,
-      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: perks.club ? 'Socia' : c.club ? 'Quiere unirse' : 'No', primera_compra: perks.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
+      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: perks.club ? 'Socia' : c.club ? 'Quiere unirse' : 'No', invitada_por: c.invita || '-', primera_compra: perks.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
       text,
       replyTo: c.email,
     });
@@ -914,7 +940,6 @@
       const summary = text;
       pack.clear();
       if (perks.first) perks.set('first', false);
-      if (c.club) perks.set('club', true);
       $('#modal-content').innerHTML = `<div class="success">
         <div class="success-ico">${icon('heart')}</div>
         <h2 id="modal-title">${t('¡Gracias, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2>
@@ -1077,12 +1102,12 @@
   /* Alta en el Club Detallarte (llega por email a Detallarte) */
   function openClubModal() {
     openModal(`<h2 id="modal-title">Club Detallarte</h2>
-      <p class="muted">${t('Únete al club y tus packs tendrán un {pct} % de descuento en vez del {base} %.', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
+      <p class="muted">${t('Entras en el club al hacer una compra de al menos {min}. Desde entonces tus packs tienen un {pct} % de descuento en vez del {base} %.', { min: money(CFG.club.minPurchase), pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })} ${t('Invita a una amiga y te regalamos un {pct} % extra en tu siguiente compra.', { pct: CFG.club.referralPercent })}</p>
       <form id="club-form" class="form" novalidate>
         <div class="field"><label for="k-name">${t('Nombre')}</label><input id="k-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
         <div class="field"><label for="k-email">Email</label><input id="k-email" name="email" type="email" required autocomplete="email" enterkeyhint="done"></div>
         <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use estos datos para gestionar mi alta en el Club.')}</label>
-        <button class="btn btn-block" type="submit">${t('Unirme al Club')}</button>
+        <button class="btn btn-block" type="submit">${t('Quiero ser del Club')}</button>
         <p class="form-status" role="status" aria-live="polite"></p>
       </form>`);
     const form = $('#club-form');
@@ -1093,14 +1118,13 @@
       const c = Object.fromEntries(new FormData(form).entries());
       const btn = $('button[type="submit"]', form);
       btn.disabled = true; btn.textContent = t('Enviando…');
-      const text = withLang('es', () => `ALTA EN EL CLUB DETALLARTE\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}`);
+      const text = withLang('es', () => `SOLICITUD DE ALTA EN EL CLUB DETALLARTE (requisito: una compra de al menos ${money(CFG.club.minPurchase)})\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}`);
       const res = await sendEmail({ subject: `Alta Club Detallarte · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, idioma: LANG === 'en' ? 'Inglés' : 'Español', mensaje: text }, text, replyTo: c.email });
       if (res.ok) {
-        perks.set('club', true);
-        $('#modal-content').innerHTML = `<div class="success"><div class="success-ico">${icon('sparkle')}</div><h2 id="modal-title">${t('¡Bienvenida al Club, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2><p>${t('Desde ahora tus packs tienen un {pct} % de descuento. Lo confirmaremos al responder a tu encargo.', { pct: CFG.pack.clubPercent })}</p><a class="btn" href="#/" data-close>${t('Seguir mirando')}</a></div>`;
+        $('#modal-content').innerHTML = `<div class="success"><div class="success-ico">${icon('sparkle')}</div><h2 id="modal-title">${t('¡Gracias, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2><p>${t('Hemos recibido tu solicitud. Si ya has hecho una compra de al menos {min}, te confirmaremos tu alta en el Club por email.', { min: money(CFG.club.minPurchase) })}</p><a class="btn" href="#/" data-close>${t('Seguir mirando')}</a></div>`;
         router({ keepScroll: true });
       } else {
-        btn.disabled = false; btn.textContent = t('Unirme al Club');
+        btn.disabled = false; btn.textContent = t('Quiero ser del Club');
         $('.form-status', form).innerHTML = `${t('No se ha podido enviar. Inténtalo de nuevo o escríbenos a')} <a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a>.`;
       }
     });
@@ -1184,6 +1208,25 @@
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
   }
   let booted = false;
+  /** Desplegable de categorías bajo cada colección del menú (escritorio, al pasar el cursor o con el teclado). */
+  function buildNavDrops() {
+    $$('.mast-tabs a[data-nav], .mini-nav a[data-nav]').forEach((a) => {
+      const c = collection(a.dataset.nav);
+      if (!c) return;
+      let item = a.parentElement;
+      if (!item.classList.contains('nav-item')) {
+        item = document.createElement('span');
+        item.className = 'nav-item';
+        a.replaceWith(item);
+        item.appendChild(a);
+      }
+      let drop = item.querySelector('.nav-drop');
+      if (!drop) { drop = document.createElement('ul'); drop.className = 'nav-drop'; item.appendChild(drop); }
+      drop.setAttribute('aria-label', c.name);
+      drop.innerHTML = c.lines.filter((l) => !l.comingSoon).map((l) => `<li><a href="#/coleccion/${c.id}?s=${l.id}">${esc(l.name.replace('Detallarte ', ''))}</a></li>`).join('');
+    });
+  }
+
   function setLang(lang) {
     if (!LANGS.includes(lang)) return;
     LANG = lang;
@@ -1191,6 +1234,7 @@
     document.documentElement.lang = lang;
     applyDataLang();
     translateStatic();
+    buildNavDrops();
     if (booted) {
       if ($('#modal').open) closeModal();
       router({ keepScroll: true });

@@ -15,8 +15,10 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
   4. Ficha técnica con medidas.
 - **Buscador** de productos (icono de lupa) y, en cada colección, **filtro por línea y orden por precio**.
 - **«Lo quiero ya»** en cada ficha: añade la pieza y abre directamente el formulario del encargo.
-- **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento** en el artículo de menor precio (**10 %** para las socias del **Club Detallarte**). La clienta puede marcar **«Es mi primera compra» (−15 %)**. Ambos descuentos llegan en el email marcados como «comprobar».
-- **Club Detallarte**: botón «Unirme al Club» en la portada (envía el alta por email) y casilla en el formulario del encargo.
+- **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento sobre el total del encargo** (**10 %** para las socias del **Club Detallarte**). La clienta puede marcar **«Es mi primera compra» (−15 %)**. Ambos descuentos llegan en el email marcados como «comprobar».
+- **Club Detallarte**: se entra tras una compra de al menos 50 €; las socias tienen un 10 % en packs. Invitar a una amiga da un 5 % extra en la siguiente compra (el formulario del encargo pregunta quién la invita). La solicitud de alta llega por email y se confirma a mano.
+- **Menú con desplegables**: al pasar el cursor por una colección se ven sus categorías.
+- **NEW**: pon `isNew: true` en un producto para mostrar la etiqueta.
 - **Fotos reales** en tarjetas, colecciones y fichas (miniaturas que se abren a pantalla completa).
 - **«¡Lo quiero!»**: abre un formulario con los datos de contacto. Al enviarlo, llega a Detallarte un **email con la configuración exacta del encargo** (referencia, telas, bordado, charms, cantidades, precios y descuento). **No se procesan pagos.**
 
@@ -102,7 +104,9 @@ Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: c
 
 - **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; horizontal 16:9 para la portada, vertical 4:5 para las colecciones y el taller.
 - **Productos:** pon la foto principal en `photo` y las demás en `gallery` (p. ej. `photo: 'assets/img/productos/cruz-grande.jpg'`). Se muestra en las tarjetas y como «Fotos reales» en la ficha; la vista previa personalizada sigue funcionando. También puedes usar `photos` (una por tela).
-- **Bordado:** cada producto lleva `embroidery: 'initials'` (admite bordado), `'name'` (nombre bordado) o `false` (sin bordado).
+- **Bordado:** cada producto lleva `embroidery: 'initials'` (iniciales, +4 €), `'custom'` (texto libre y colores, sin coste: porta anillos, saquito de arras, nombre de bebé) o `false` (sin bordado).
+- **Otras opciones:** `charms: false` quita «Los detalles»; `fixedFabric: true` quita la elección de tela.
+- **Banner de portada:** `photos.banner` en `config.js` (ideal: foto horizontal del taller cosiendo). `photos.welcome` es la foto de «Nuestra esencia».
 
 ## Catálogo, precios y fotos (`public/js/data.js`)
 

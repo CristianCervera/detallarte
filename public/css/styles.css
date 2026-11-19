@@ -162,7 +162,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mast-icons { grid-area: icons; justify-self: end; display: flex; align-items: center; gap: 2px; }
 .mast-icons .search-btn-2 { display: none; }
 .mast-contact { margin-left: 10px; }
-.mast-nav { grid-area: nav; border-block: 1px solid var(--line-strong); }
+.mast-nav { grid-area: nav; border-block: 1px solid var(--line-strong); position: relative; z-index: 45; }
 .mast-tabs { display: flex; justify-content: center; gap: clamp(8px, 3vw, 44px); }
 @media (min-width: 1360px) {
   .mast-top { grid-template-areas: "nav logo icons"; grid-template-columns: 1fr auto 1fr; padding-block: 18px; }
@@ -430,7 +430,7 @@ input.initials { text-transform: uppercase; letter-spacing: .5em; font-size: 1.5
 .threads { display: flex; flex-wrap: wrap; gap: 6px; }
 .thread { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: none; cursor: pointer; transition: border-color .2s, transform .15s; }
 .thread .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
-.thread[aria-checked="true"] { border-color: var(--ink); }
+.thread[aria-checked="true"], .thread[aria-pressed="true"] { border-color: var(--ink); }
 .thread:active { transform: scale(.92); }
 .charm-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .charm-opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: .95rem; transition: border-color .2s, transform .15s; }
@@ -807,3 +807,55 @@ input.initials { text-transform: uppercase; letter-spacing: .5em; font-size: 1.5
   .h1-caps { font-size: clamp(1.9rem, 8.6vw, 2.4rem); }
 }
 .ig-embed blockquote a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; }
+
+/* ============================================================
+   Rectificaciones: banner, presentación, menú desplegable
+   ============================================================ */
+.banner { position: relative; display: grid; place-items: center; min-height: clamp(420px, 62vh, 640px); overflow: hidden; background: linear-gradient(160deg, var(--blush-2), var(--blush)); }
+.banner-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner.has-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(247, 239, 234, .35), rgba(247, 239, 234, .1) 40%, rgba(58, 38, 25, .25)); }
+.banner-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 36px 16px; }
+.banner-logo { display: grid; place-items: center; width: clamp(200px, 24vw, 280px); aspect-ratio: 1; border-radius: 50%; background: rgba(252, 248, 245, .9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: var(--shadow); }
+.banner-logo img { width: 72%; height: auto; }
+.banner-colls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.banner-colls a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 20px; border-radius: 999px; background: rgba(252, 248, 245, .92); color: var(--tan-ink); text-decoration: none; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; box-shadow: var(--shadow-sm); transition: background .2s, transform .15s; }
+.banner-colls a:active { transform: scale(.96); }
+@media (hover: hover) { .banner-colls a:hover { background: var(--tan); } }
+@media (prefers-color-scheme: dark) {
+  .banner-logo { background: rgba(29, 25, 23, .85); }
+  .banner-colls a { background: rgba(29, 25, 23, .88); color: var(--ink); }
+}
+.intro { padding: clamp(28px, 5vw, 56px) 0 0; }
+.intro-box { text-align: center; padding: clamp(32px, 5vw, 60px) clamp(20px, 5vw, 64px); border-radius: var(--r); background: var(--blush-2); }
+.intro-box h1 { margin: 0 0 .5em; }
+.intro-box h1 .script { display: block; margin-top: .1em; font-size: clamp(2.2rem, 4.2vw, 3.6rem); color: var(--accent); line-height: 1; }
+.intro-box .h1-caps { font-size: clamp(1.9rem, 4vw, 3.2rem); }
+.intro-box .lead { margin: 0 auto 26px; max-width: 62ch; }
+.intro-box .hero-actions { justify-content: center; margin: 0; }
+.welcome-quote { font-family: var(--display); font-style: italic; font-size: 1.1rem; color: var(--title) !important; }
+.perk-extra { display: flex; align-items: center; gap: 8px; margin-top: 10px !important; font-size: .9rem !important; color: var(--accent) !important; }
+.perk-extra .ico { flex-shrink: 0; }
+/* Colecciones con dibujo */
+.cat-img { background: #fff; }
+.cat-img > .photo { object-fit: cover; }
+.coll-banner-img > .photo { object-fit: contain; background: #fff; }
+/* Distintivos de tarjeta */
+.p-badges { position: absolute; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.p-badges .p-badge { position: static; }
+.p-new { background: var(--title) !important; color: #fff !important; font-weight: 700; letter-spacing: .14em; }
+.label .p-new { position: static; display: inline-block; margin-left: 8px; vertical-align: middle; padding: 2px 8px; border-radius: 999px; font-size: .7rem; }
+/* Menú desplegable de categorías */
+.nav-item { position: relative; display: inline-flex; }
+.nav-drop { display: none; }
+@media (hover: hover) and (min-width: 861px) {
+  .nav-drop { position: absolute; top: 100%; left: -10px; z-index: 70; display: block; min-width: 200px; margin: 0; padding: 8px; list-style: none; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+  .nav-item:hover .nav-drop, .nav-item:focus-within .nav-drop { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .2s; }
+  .mast-tabs .nav-drop a, .mini-nav .nav-drop a { display: flex; min-height: var(--tap); padding: 0 12px; border-radius: 8px; font-size: .8rem; letter-spacing: .1em; color: var(--ink); white-space: nowrap; }
+  .mast-tabs .nav-drop a::after, .mini-nav .nav-drop a::after { display: none; }
+  .mast-tabs .nav-drop a:hover, .mini-nav .nav-drop a:hover, .nav-drop a:focus-visible { background: var(--soft); }
+}
+@media (max-width: 860px) {
+  .banner { min-height: 440px; }
+  .banner-colls a { padding: 0 16px; font-size: .74rem; letter-spacing: .1em; }
+}
+.nav-item { flex-shrink: 0; }
