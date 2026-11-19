@@ -274,6 +274,12 @@
     },
 
     bib(o, f) {
+      if (o.rect) {
+        const x = 70, y = 110, w = 260, h = 120;
+        let s = `<rect x="${x + 10}" y="${y + 10}" width="${w}" height="${h}" rx="22" fill="url(#terry)" stroke="${OUT}"/>`;
+        s += `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 22), F(f[0]))}</g>` + stitch(rr(x + 8, y + 8, w - 16, h - 16, 16));
+        return { svg: s, emb: { x: 200, y: y + h * 0.55, size: 32, maxW: 160 }, charm: { x: x + w - 20, y: y + 14 } };
+      }
       const m = nid('bibm');
       let outer, cx = 200, cy = 175;
       if (o.peanut) {
@@ -380,6 +386,51 @@
         s += `<rect x="${x + w - 52}" y="${y - 16}" width="9" height="70" rx="4" fill="#6d7b8f"/><rect x="${x + w - 52}" y="${y - 20}" width="9" height="8" rx="3" fill="url(#gold)"/>`;
       }
       return { svg: s, emb, charm: { x: x + 40, y: y + h - 4 } };
+    },
+
+    /* Saquito con solapa (Bloom: volantes en la solapa · Dream: dos telas) */
+    envelope(o, f) {
+      const x = 104, y = 60, w = 192, h = 220, fh = 78;
+      let s = `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 12), F(f[0]))}</g>`;
+      s += stitch(rr(x + 8, y + 8, w - 16, h - 16, 8));
+      const flapFill = F(o.twoTone ? (f[1] || f[0]) : f[0]);
+      if (o.ruffle) s += ruffleBand(x - 2, x + w + 2, y + fh - 8, 24, flapFill);
+      s += shaded(rr(x - 2, y - 4, w + 4, fh, 10), flapFill) + stitch(rr(x + 6, y + 4, w - 12, fh - 16, 6));
+      [[x + w * 0.3, y + fh - 18], [x + w * 0.7, y + fh - 18]].forEach(([bx, by]) => (s += `<circle cx="${bx}" cy="${by}" r="7" fill="#9fb6c8" stroke="#6d8296"/><circle cx="${bx - 2}" cy="${by - 2}" r="2" fill="#fff" opacity=".6"/>`));
+      return { svg: s, emb: { x: 200, y: y + h * 0.66, size: 34, maxW: w * 0.7 }, charm: { x: x + w - 10, y: y + fh } };
+    },
+
+    vest(o, f) {
+      const d = 'M150 40Q170 70 200 92Q230 70 250 40L282 52Q292 96 286 128Q300 150 300 196V280Q300 290 290 290H212L200 278L188 290H110Q100 290 100 280V196Q100 150 114 128Q108 96 118 52Z';
+      let s = `<g filter="url(#soft-shadow)">${shaded(d, F(f[0]))}</g>`;
+      s += `<path d="M150 40Q170 70 200 92Q230 70 250 40" fill="none" stroke="#3a2418" stroke-opacity=".18" stroke-width="5"/>`;
+      s += `<path d="M200 92V278" stroke="${OUT}" stroke-width="1.6"/>` + stitch('M192 100V276M208 100V276');
+      [130, 170, 210, 250].forEach((by) => (s += `<circle cx="214" cy="${by}" r="5.5" fill="#f3efe8" stroke="#a89884"/>`));
+      s += stitch('M114 132Q130 150 128 200M286 132Q270 150 272 200');
+      s += `<path d="M124 236h46M230 236h46" stroke="${OUT}" stroke-width="1.4"/>`;
+      return { svg: s, emb: { x: 160, y: 200, size: 26, maxW: 70 }, charm: { x: 150, y: 236 } };
+    },
+
+    sash(o, f) {
+      const band = 'M40 150Q200 118 360 150V196Q200 164 40 196Z';
+      let s = `<g filter="url(#soft-shadow)">${shaded(band, F(f[0]))}</g>` + stitch('M44 158Q200 128 356 158M44 188Q200 156 356 188');
+      // lazada central
+      s += `<path d="M200 172q-70 -60 -84 -8q4 26 84 8" fill="${F(f[0])}" stroke="${OUT}" stroke-width="1.6"/><path d="M200 172q-70 -60 -84 -8q4 26 84 8" fill="url(#shade-r)"/>`;
+      s += `<path d="M200 172q70 -60 84 -8q-4 26 -84 8" fill="${F(f[0])}" stroke="${OUT}" stroke-width="1.6"/><path d="M200 172q70 -60 84 -8q-4 26 -84 8" fill="url(#shade-r)"/>`;
+      s += `<path d="M196 176l-38 104 22 -6 14 14 20 -108Z" fill="${F(f[0])}" stroke="${OUT}" stroke-width="1.6"/><path d="M204 176l46 98 -22 -2 -10 16 -22 -108Z" fill="${F(f[0])}" stroke="${OUT}" stroke-width="1.6"/>`;
+      s += `<path d="M196 176l-38 104 22 -6 14 14 20 -108ZM204 176l46 98 -22 -2 -10 16 -22 -108Z" fill="url(#shade-v)"/>`;
+      s += shaded(rr(184, 156, 32, 34, 10), F(f[0]));
+      return { svg: s, emb: { x: 90, y: 172, size: 22, maxW: 70 }, charm: { x: 200, y: 192 } };
+    },
+
+    clutch(o, f) {
+      const x = 90, y = 104, w = 220, h = 150;
+      let s = `<path d="M${x + 30} ${y + 4}Q200 ${y - 110} ${x + w - 30} ${y + 4}" fill="none" stroke="url(#gold)" stroke-width="4" stroke-dasharray="7 3"/>`;
+      s += `<g filter="url(#soft-shadow)">${shaded(rr(x, y, w, h, 18), F(f[0]))}</g>` + stitch(rr(x + 8, y + 8, w - 16, h - 16, 12));
+      const flap = `M${x} ${y + 16}Q${x} ${y} ${x + 16} ${y}H${x + w - 16}Q${x + w} ${y} ${x + w} ${y + 16}V${y + 40}Q200 ${y + 112} ${x} ${y + 40}Z`;
+      s += shaded(flap, F(f[0])) + stitch(`M${x + 10} ${y + 40}Q200 ${y + 100} ${x + w - 10} ${y + 40}`);
+      s += `<circle cx="200" cy="${y + 74}" r="8" fill="url(#gold)" stroke="#8b6f4e"/>`;
+      return { svg: s, emb: { x: 200, y: y + h - 26, size: 26, maxW: w * 0.5 }, charm: { x: x + w - 20, y: y + 30 } };
     },
 
     cross(o, f) {

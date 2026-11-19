@@ -6,16 +6,18 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 
 ## Qué incluye
 
-- **Inicio**: logotipo, banner principal, aviso de *ediciones limitadas sujetas a disponibilidad de telas*, colecciones, cómo funciona, Quiénes somos, disponibilidad de telas, feed de Instagram interactivo (con lightbox) y contacto.
-- **Colecciones**: Mum & Beauty, Baby, Extras (con hueco «Próximamente» para la funda de hamaca) y Special, con todas sus líneas y productos.
+- **Inicio** (estilo boutique en rosa empolvado): cabecera con menú a la izquierda, logotipo centrado y botón de contacto; portada con foto en arco, texto circular y flor; banda «Detalles que se quedan»; bloque «Bienvenida»; ventajas (15 % primera compra, Club Detallarte, pack); colecciones, novedades, cómo encargar, telas, Instagram y contacto.
+- **Colecciones**: Mum & Beauty, Woman (chalecos, fajines y bolsitos), Baby, Extras (con hueco «Próximamente» para la funda de hamaca) y Special, con todas sus líneas y productos.
 - **Configurador de producto** en cada ficha:
   1. Selector de telas: la vista previa se redibuja con la tela elegida. Las telas agotadas no se pueden elegir y las que quedan en «últimos metros» van marcadas. El Saquito Baby Bloom permite combinar 2 telas.
-  2. Bordado: hasta 3 iniciales bordadas a mano (+4 € por inicial), con estilo de letra y color de hilo, y vista previa simulada. En «Nombre de bebé bordado» se borda el nombre completo.
+  2. Bordado (solo en artículos seleccionados, con distintivo «Bordable»): hasta 3 iniciales bordadas a mano (+4 € por inicial), con estilo de letra y color de hilo, y vista previa simulada. En «Nombre de bebé bordado» se borda el nombre completo.
   3. Accesorios y charms: se ven colgando en la vista previa.
   4. Ficha técnica con medidas.
 - **Buscador** de productos (icono de lupa) y, en cada colección, **filtro por línea y orden por precio**.
 - **«Lo quiero ya»** en cada ficha: añade la pieza y abre directamente el formulario del encargo.
-- **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento** en el artículo de menor precio.
+- **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento** en el artículo de menor precio (**10 %** para las socias del **Club Detallarte**). La clienta puede marcar **«Es mi primera compra» (−15 %)**. Ambos descuentos llegan en el email marcados como «comprobar».
+- **Club Detallarte**: botón «Unirme al Club» en la portada (envía el alta por email) y casilla en el formulario del encargo.
+- **Fotos reales** en tarjetas, colecciones y fichas (miniaturas que se abren a pantalla completa).
 - **«¡Lo quiero!»**: abre un formulario con los datos de contacto. Al enviarlo, llega a Detallarte un **email con la configuración exacta del encargo** (referencia, telas, bordado, charms, cantidades, precios y descuento). **No se procesan pagos.**
 
 ## Ver la web en local
@@ -87,6 +89,8 @@ Mientras no haya feed conectado, la sección muestra piezas del catálogo que ll
 | `instagram.feedUrl` | (Opcional) URL JSON de un feed real (p. ej. Behold.so). Si se deja vacío, se muestra un feed de muestra. |
 | `embroidery.pricePerInitial` | Precio por inicial bordada. |
 | `pack.discountPercent` / `pack.discountMode` | Porcentaje de descuento del pack y cómo se aplica: `'cheapest'` (al artículo más barato) o `'additional'` (a todos menos el más caro). |
+| `pack.clubPercent` | Descuento de pack para socias del Club Detallarte (10 %). |
+| `firstOrder.discountPercent` | Descuento de primera compra (15 %). |
 
 ### Envío de emails
 
@@ -97,7 +101,8 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: cada producto con su tela, bordado y charms sobre un fondo continuo color arena. Cuando tengas fotos reales:
 
 - **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; horizontal 16:9 para la portada, vertical 4:5 para las colecciones y el taller.
-- **Productos:** añade `photos` al producto en `public/js/data.js`, una por tela (ver el comentario al principio del archivo). La foto se muestra en las tarjetas; en la ficha, la vista previa personalizada sigue funcionando.
+- **Productos:** pon la foto principal en `photo` y las demás en `gallery` (p. ej. `photo: 'assets/img/productos/cruz-grande.jpg'`). Se muestra en las tarjetas y como «Fotos reales» en la ficha; la vista previa personalizada sigue funcionando. También puedes usar `photos` (una por tela).
+- **Bordado:** cada producto lleva `embroidery: 'initials'` (admite bordado), `'name'` (nombre bordado) o `false` (sin bordado).
 
 ## Catálogo, precios y fotos (`public/js/data.js`)
 

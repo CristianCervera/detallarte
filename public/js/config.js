@@ -15,12 +15,12 @@ window.DETALLARTE_CONFIG = {
    * Si se deja vacío, el formulario abrirá el cliente de correo del usuario (mailto)
    * con el encargo ya redactado.
    */
-  orderEmail: 'hola@detallarte.com',
+  orderEmail: 'detallartestudio@hotmail.com',
   formEndpoint: 'https://formsubmit.co/ajax/', // + orderEmail
 
   /* ---------- Contacto público ---------- */
   contact: {
-    email: 'hola@detallarte.com',
+    email: 'detallartestudio@hotmail.com',
     whatsapp: '', // ej. '34600000000' (sin + ni espacios). Vacío = oculto
     location: 'Hecho a mano en España',
   },
@@ -41,7 +41,7 @@ window.DETALLARTE_CONFIG = {
      *   posts: ['https://www.instagram.com/p/XXXXXXXXX/', 'https://www.instagram.com/reel/YYYYYYY/'],
      * Si hay feedUrl, se usa el feed; si no, estas publicaciones; si no hay
      * ninguna de las dos, se muestran piezas del catálogo. */
-    posts: [],
+    posts: ['https://www.instagram.com/p/DdT1J5XgnhW/'],
   },
 
   /* ---------- Fotografías del sitio ----------
@@ -51,16 +51,19 @@ window.DETALLARTE_CONFIG = {
    *   hero        portada (vertical 4:5)
    *   taller      polaroid «el taller» (cuadrada)
    *   telas       polaroid de telas (cuadrada)
-   *   mum-beauty, baby, extras, special   imagen de cada colección (vertical 4:5)
+   *   welcome     foto de la sección «Bienvenida»
+   *   mum-beauty, woman, baby, extras, special   imagen de cada colección
    */
   photos: {
-    hero: '',
-    taller: '',
+    hero: 'assets/img/productos/bloom-bolso.jpg',
+    welcome: 'assets/img/productos/nombre-bebe-3.jpg',
+    taller: 'assets/img/productos/saquito-arras.jpg',
     telas: '',
-    'mum-beauty': '',
-    baby: '',
-    extras: '',
-    special: '',
+    'mum-beauty': 'assets/img/productos/essential-neceser.jpg',
+    woman: '',
+    baby: 'assets/img/productos/dream-bolso.jpg',
+    extras: 'assets/img/productos/toalla-cloud.jpg',
+    special: 'assets/img/productos/cruz-grande.jpg',
   },
 
   /* ---------- Precios y descuentos ---------- */
@@ -76,5 +79,9 @@ window.DETALLARTE_CONFIG = {
     /* 'cheapest'   → 5 % sobre el artículo de menor precio del pack
      * 'additional' → 5 % sobre todos los artículos excepto el de mayor precio */
     discountMode: 'cheapest',
+    clubPercent: 10, // socias del Club Detallarte: 10 % en los packs en vez del 5 %
   },
+  /* Descuento de bienvenida: se aplica sobre el total del primer encargo
+   * (la clienta lo marca y Detallarte lo confirma al responder). */
+  firstOrder: { discountPercent: 15 },
 };

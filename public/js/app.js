@@ -82,6 +82,7 @@
     spool: '<rect x="6" y="3.5" width="12" height="3" rx="1"/><rect x="6" y="17.5" width="12" height="3" rx="1"/><path d="M8 6.5v11M16 6.5v11M8 9.5l8 2M8 12.5l8 2"/>',
     gift: '<rect x="4" y="9.5" width="16" height="11" rx="1.5"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5S10.6 3 8.6 3 6 5 8.2 6.5M12 6.5S13.4 3 15.4 3 18 5 15.8 6.5"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    bag: '<path d="M5.5 8.5h13l-1 11.5h-11L5.5 8.5Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
     sparkle: '<path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5ZM18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     arrow: '<path d="M4 12h15M14 6.5 19.5 12 14 17.5"/>',
@@ -117,6 +118,19 @@
     } catch (e) { return []; }
   }
 
+  /* Ventajas: Club Detallarte y descuento de primera compra (se recuerdan en este navegador) */
+  const PERKS_KEY = 'detallarte-ventajas';
+  const perks = (() => {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}') || {}; } catch (e) { /* sin almacenamiento */ }
+    return {
+      club: !!v.club, first: !!v.first,
+      set(k, val) { this[k] = !!val; try { localStorage.setItem(PERKS_KEY, JSON.stringify({ club: this.club, first: this.first })); } catch (e) { /* sin almacenamiento */ } },
+    };
+  })();
+  const packPct = () => (perks.club ? CFG.pack.clubPercent || CFG.pack.discountPercent : CFG.pack.discountPercent);
+  const firstPct = () => (CFG.firstOrder && CFG.firstOrder.discountPercent) || 0;
+
   /* ===================== PRECIOS ===================== */
   function embroideryCost(p, emb) {
     if (!emb || !emb.text) return 0;
@@ -133,22 +147,23 @@
     const units = [];
     items.forEach((it) => { for (let q = 0; q < it.qty; q++) units.push({ uid: it.uid, price: unitPrice(it) }); });
     const subtotal = units.reduce((a, u) => a + u.price, 0);
-    const pct = CFG.pack.discountPercent / 100;
+    const pct = packPct() / 100;
     let discount = 0, discountedUid = null, note = '';
     if (units.length >= CFG.pack.minItems) {
       if (CFG.pack.discountMode === 'additional') {
         const sorted = [...units].sort((a, b) => b.price - a.price);
         discount = sorted.slice(1).reduce((a, u) => a + u.price * pct, 0);
-        note = t('{pct} % en los artículos adicionales', { pct: CFG.pack.discountPercent });
+        note = t('{pct} % en los artículos adicionales', { pct: packPct() });
       } else {
         const cheapest = units.reduce((a, b) => (b.price < a.price ? b : a));
         discount = cheapest.price * pct;
         discountedUid = cheapest.uid;
-        note = t('{pct} % en el artículo de menor precio', { pct: CFG.pack.discountPercent });
+        note = t('{pct} % en el artículo de menor precio', { pct: packPct() });
       }
     }
     discount = Math.round(discount * 100) / 100;
-    return { units: units.length, subtotal, discount, total: subtotal - discount, discountedUid, note };
+    const firstDiscount = perks.first && units.length ? Math.round((subtotal - discount) * firstPct()) / 100 : 0;
+    return { units: units.length, subtotal, discount, firstDiscount, total: subtotal - discount - firstDiscount, discountedUid, note, pct: packPct() };
   }
 
   /* ===================== RUTAS ===================== */
@@ -172,7 +187,8 @@
     document.title = view.title ? `${view.title} · ${CFG.brand}` : `${CFG.brand} · ${t('Costura artesanal para bebés y mamás')}`;
     $$('[data-nav]').forEach((a) => {
       const key = a.dataset.nav;
-      const active = (key === 'home' && (!parts.length || parts[0] === 'inicio')) || (parts[0] === 'coleccion' && parts[1] === key) || (parts[0] === 'producto' && product(parts[1])?.collection === key);
+      const coll = parts[0] === 'coleccion' ? parts[1] : parts[0] === 'producto' ? product(parts[1])?.collection : null;
+      const active = (key === 'home' && (!parts.length || parts[0] === 'inicio')) || coll === key || (key === 'more' && MORE_TABS.includes(coll));
       a.classList.toggle('active', !!active);
       a.toggleAttribute('aria-current', !!active);
     });
@@ -181,6 +197,15 @@
     if (s && $('#' + s)) setTimeout(() => $('#' + s).scrollIntoView({ behavior: 'smooth' }), 30);
     else window.scrollTo({ top: opts.keepScroll ? keepY : 0, behavior: 'instant' });
     observeReveal();
+  }
+
+  /* Colecciones que en la barra inferior del móvil van dentro de «Más» */
+  const MORE_TABS = ['extras', 'special'];
+  function openMore() {
+    openModal(`<h2 id="modal-title">${t('Colecciones')}</h2>
+      <ul class="more-list">${DATA.collections.map((c) => `<li><a href="#/coleccion/${c.id}" data-close><span class="more-img">${collImg(c.id, 160, 160)}</span><span><strong>${esc(c.name)}</strong><small>${esc(c.tagline)}</small></span>${icon('arrow')}</a></li>`).join('')}
+        <li><a href="#/?s=club" data-close><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>Club Detallarte</strong><small>${t('{pct} % en packs en vez del {base} %', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</small></span>${icon('arrow')}</a></li>
+        <li><a href="#/encargo" data-close><span class="more-img more-ico">${icon('bag')}</span><span><strong>${t('Mi encargo')}</strong><small>${t('{n} piezas', { n: pack.count() })}</small></span>${icon('arrow')}</a></li></ul>`, 'sheet');
   }
 
   /* ===================== COMPONENTES ===================== */
@@ -193,7 +218,7 @@
   }
   /** Foto real del producto para esa tela o foto de estudio provisional. */
   function productImage(p, cfg, opts = {}) {
-    const photo = p.photos && p.photos[cfg.fabrics[0]];
+    const photo = (p.photos && p.photos[cfg.fabrics[0]]) || (opts.real !== false && p.photo);
     if (photo && !(cfg.embroidery && cfg.embroidery.text) && !(cfg.charms && cfg.charms.length)) {
       return `<img class="photo" src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
     }
@@ -203,7 +228,7 @@
   function productCard(p, i = 0) {
     const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
     return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
-      <div class="p-media">${productImage(p, { fabrics: fab })}<span class="p-quick">${t('Personalizar')}</span></div>
+      <div class="p-media">${productImage(p, { fabrics: fab })}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t('Bordable')}</span>` : ''}<span class="p-quick">${t('Personalizar')}</span></div>
       <h3>${esc(p.name)}</h3>
       <p class="p-price">${money(p.price)}</p>
     </a>`;
@@ -229,7 +254,7 @@
   ];
   const trustList = (n, cls) => `<ul class="${cls}">${TRUST.slice(0, n).map(([ic, ti, su]) => `<li>${icon(ic)}<span><strong>${t(ti)}</strong><small>${t(su)}</small></span></li>`).join('')}</ul>`;
   /* Pieza representativa de cada colección */
-  const COLL_PICK = { 'mum-beauty': ['beauty-cuadrado', 'muselina-rosa'], baby: ['bloom-saco', 'liberty-floral'], extras: ['babita-bloom', 'cerezas'], special: ['cruz-grande', 'lino-natural'] };
+  const COLL_PICK = { 'mum-beauty': ['beauty-cuadrado', 'muselina-rosa'], woman: ['woman-fajin', 'liberty-floral'], baby: ['bloom-saco', 'liberty-floral'], extras: ['babita-bloom', 'cerezas'], special: ['cruz-grande', 'lino-natural'] };
   const collImg = (id, W = 400, H = 400) => sitePhoto(id, Art.scene([{ product: product(COLL_PICK[id][0]), cfg: { fabrics: [COLL_PICK[id][1], 'topitos-crema'] }, x: W / 2, y: H * .52, w: W * .9 }], { studio: true, tone: 'sand', w: W, h: H, label: collection(id).name }), collection(id).name);
   /* Sombra de ramas sobre la portada (luz de ventana) */
   const leafShadow = `<svg class="leaf-shadow" viewBox="0 0 300 300" aria-hidden="true"><defs><filter id="lf-blur"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#lf-blur)" fill="#3b2a1d"><path d="M300 20C230 60 180 110 120 200" stroke="#3b2a1d" stroke-width="5" fill="none"/>${[[262, 44, -30], [232, 66, 20], [205, 92, -40], [180, 120, 15], [158, 148, -35], [140, 176, 25], [250, 82, 60], [196, 70, -70], [214, 128, 70], [168, 100, -80]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="8" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g></svg>`;
@@ -237,35 +262,69 @@
   /* ===================== INICIO ===================== */
   function viewHome() {
     const hero = sitePhoto('hero', Art.scene([
-      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: 330, y: 330, w: 520 },
-      { product: product('babita-bloom'), cfg: { fabrics: ['cerezas'] }, x: 180, y: 600, w: 230, rot: -8 },
-    ], { studio: true, tone: 'sand', w: 640, h: 760, label: t('Bolso para carro y babita Detallarte') }), 'Detallarte');
-    const trend = product('bloom-bolso');
+      { product: product('calm-bolso'), cfg: { fabrics: ['vichy-rosa'], embroidery: { text: 'LM', font: 'script', thread: 'blanco' }, charms: [byId(DATA.charms, 'lazo')] }, x: 300, y: 330, w: 480 },
+    ], { studio: true, tone: 'blush', w: 600, h: 760, label: t('Bolso para carro Detallarte') }), t('Bolso para carro con volantes y lazos, cosido a mano'));
+    const welcome = sitePhoto('welcome', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: t('Nombre bordado en bastidor') }), t('Nombre de bebé bordado a mano en bastidor'));
+    const ring = `<svg class="hero-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="ring-path" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1 -156 0"/></defs><text><textPath href="#ring-path" textLength="486">${esc(t('HECHO A MANO · DETALLARTE STUDIO · HECHO A MANO · DETALLARTE STUDIO ·'))}</textPath></text></svg>`;
+    const flowerSvg = `<svg class="hero-flower" viewBox="0 0 100 100" aria-hidden="true">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="50" cy="28" rx="17" ry="24" transform="rotate(${r} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="9" class="fc"/></svg>`;
+    const sparkle = (cls) => `<svg class="spark ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.8 6.6 4.4 10.4 12 12-7.6 1.6-11.2 5.4-12 12-.8-6.6-4.4-10.4-12-12C7.6 10.4 11.2 6.6 12 0Z"/></svg>`;
+    const trend = product('dream-bolso');
     const cats = DATA.collections.map((c) => `<a class="cat reveal" href="#/coleccion/${c.id}"><span class="cat-img">${collImg(c.id)}</span><span class="cat-name">${esc(c.name)}</span></a>`).join('');
     const arrivals = ['bloom-bolso', 'essential-neceser-carro', 'dream-saco', 'toalla-cloud'].map((id, i) => productCard(product(id), i * 2)).join('');
     const more = ['beauty-cuadrado', 'cambiador-bloom', 'funda-soul', 'babita-bloom'].map((id, i) => productCard(product(id), i * 2 + 1)).join('');
     const fabrics = DATA.fabrics.map((f) => `<li class="fabric status-${f.status} reveal"><span class="fabric-sw">${Art.fabricCard(f.id)}</span><span class="fabric-name">${esc(f.name)}</span><span class="fabric-st">${statusLabel(f.status)}</span></li>`).join('');
-    const atelier = sitePhoto('taller', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: t('Nombre bordado en bastidor') }), t('El taller'));
 
     const html = `
-    <section class="container hero-wrap">
-      <div class="hero-panel">
-        <div class="hero-copy reveal">
-          <p class="label">${t('Nueva colección {year}', { year: new Date().getFullYear() })}</p>
-          <h1>${t('Cosido a mano, pensado para durar.')}</h1>
-          <p class="lead">${t('Neceseres, sacos y bolsos para bebés, mamás y días especiales. Elige la tela, borda sus iniciales y crea tu pack con un {pct} % de descuento.', { pct: CFG.pack.discountPercent })}</p>
+    <section class="hero2">
+      <svg class="hero2-wave" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true"><path d="M1440 0V600H0V520C260 520 380 380 640 380S1000 470 1180 330 1300 40 1440 0Z"/></svg>
+      <div class="container hero2-grid">
+        <div class="hero2-copy reveal">
+          <p class="label">${t('Hecho a mano en España')}</p>
+          <h1><span class="h1-caps">${t('Cosido a mano')}</span> <span class="script">${t('pensado para durar')}</span></h1>
+          <p class="lead">${t('Neceseres, sacos y bolsos para bebés, mamás y días especiales. Elige la tela, pide el bordado en las piezas que lo llevan y crea tu pack con descuento.')}</p>
           <div class="hero-actions">
             <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
             <a class="btn btn-ghost" href="#/?s=como-funciona">${t('Cómo encargar')}</a>
           </div>
-          ${trustList(3, 'trust-mini')}
         </div>
-        <div class="hero-media">${hero}${leafShadow}</div>
-        <a class="trend-card reveal" href="#/producto/${trend.id}">
-          <span class="trend-img">${Art.render(trend, { fabrics: ['liberty-floral'] })}</span>
-          <span class="trend-txt"><small>${t('Lo más pedido')}</small><strong>${esc(trend.name)}</strong><em>${money(trend.price)}</em><span class="trend-go">${t('Personalizar')} ${arrow()}</span></span>
-        </a>
+        <div class="hero2-media reveal">
+          <div class="arch">${hero}</div>
+          ${ring}${flowerSvg}
+          <a class="trend-card" href="#/producto/${trend.id}">
+            <span class="trend-txt"><small>${t('Lo más pedido')}</small><strong>${esc(trend.name)}</strong><span class="trend-go">${money(trend.price)} · ${t('Personalizar')} ${arrow()}</span></span>
+          </a>
+        </div>
       </div>
+    </section>
+
+    <section class="band" aria-labelledby="band-title">
+      ${sparkle('s1')}${sparkle('s2')}${sparkle('s3')}${sparkle('s4')}
+      <div class="container">
+        <h2 id="band-title">${t('Detalles que se quedan')}</h2>
+        <p>${t('Pieza a pieza, en el taller')}</p>
+        ${sparkle('s5')}
+      </div>
+    </section>
+
+    <section class="container welcome" id="taller">
+      <div class="welcome-media reveal">${welcome}</div>
+      <div class="welcome-box reveal">
+        <p class="script welcome-hi">${t('Bienvenida')}</p>
+        <h2>${t('Somos Detallarte')}</h2>
+        <p class="welcome-sub">${t('Costura artesanal')}</p>
+        <p>${t('Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y vuestras.')}</p>
+        <p>${t('Cortamos, cosemos y bordamos cada pieza a mano, en tiradas cortas de telas escogidas una a una. Si una tela gusta mucho, intentamos reponerla.')}</p>
+        <a class="btn" href="#/?s=contacto">${t('Escríbenos')}</a>
+      </div>
+    </section>
+
+    <section class="container section-sm" id="club">
+      <ul class="perks-grid">
+        <li class="perk reveal"><span class="perk-big">${firstPct()}%</span><h3>${t('Primera compra')}</h3><p>${t('Te damos la bienvenida con un {pct} % de descuento en tu primer encargo.', { pct: firstPct() })}</p></li>
+        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3><p>${t('Únete al club y tus packs tendrán un {pct} % de descuento en vez del {base} %.', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
+          ${perks.club ? `<p class="perk-ok">${icon('sparkle')} ${t('Ya eres del Club')}</p>` : `<button type="button" class="btn btn-sm" id="join-club">${t('Unirme al Club')}</button>`}</li>
+        <li class="perk reveal"><span class="perk-big">${CFG.pack.discountPercent}%</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina 2 o más piezas de cualquier colección y te aplicamos un {pct} % de descuento automático.', { pct: CFG.pack.discountPercent })}</p></li>
+      </ul>
     </section>
 
     <section class="container section-sm" id="colecciones">
@@ -277,19 +336,6 @@
       <div class="panel">
         ${panelHead('Novedades', '#/coleccion/baby')}
         <div class="p-grid">${arrivals}</div>
-      </div>
-    </section>
-
-    <section class="container section-sm" id="taller">
-      <div class="split">
-        <div class="split-media reveal">${atelier}</div>
-        <div class="split-copy reveal">
-          <p class="label">${t('El taller')}</p>
-          <h2>${t('Una aguja, un hilo y todo el tiempo que haga falta.')}</h2>
-          <p>${t('Detallarte nace en un pequeño taller de costura con una idea sencilla: que las cosas que os acompañan cada día sean bonitas, prácticas y vuestras.')}</p>
-          <p>${t('Cortamos, cosemos y bordamos cada pieza a mano, en tiradas cortas de telas escogidas una a una. Cuando una tela se termina, la pieza no vuelve.')}</p>
-          <a class="btn btn-ghost" href="#/?s=contacto">${t('Escríbenos')}</a>
-        </div>
       </div>
     </section>
 
@@ -305,20 +351,21 @@
       <ol class="steps">
         <li class="reveal"><span class="step-ico">${icon('heart')}</span><span class="step-n">01</span><h3>${t('Elige')}</h3><p>${t('Recorre las colecciones y escoge tus piezas.')}</p></li>
         <li class="reveal"><span class="step-ico">${icon('needle')}</span><span class="step-n">02</span><h3>${t('Personaliza')}</h3><p>${t('Tela, iniciales bordadas y charms, con vista previa al momento.')}</p></li>
-        <li class="reveal"><span class="step-ico">${icon('gift')}</span><span class="step-n">03</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina colecciones y te aplicamos un {pct} % de descuento.', { pct: CFG.pack.discountPercent })}</p></li>
+        <li class="reveal"><span class="step-ico">${icon('gift')}</span><span class="step-n">03</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina colecciones y te aplicamos un {pct} % de descuento.', { pct: packPct() })}</p></li>
         <li class="reveal"><span class="step-ico">${icon('mail')}</span><span class="step-n">04</span><h3>${t('¡Lo quiero!')}</h3><p>${t('Sin pagos en la web: te escribimos para confirmar telas, plazos y envío.')}</p></li>
       </ol>
     </section>
 
     <section class="container section-sm" id="telas">
       <div class="panel">
-        <div class="panel-head"><h2>${t('Telas de temporada')}</h2><p class="panel-note">${t('Pocos metros de cada tela. Cuando se agota, no vuelve.')}</p></div>
+        <div class="panel-head"><h2>${t('Telas de temporada')}</h2><p class="panel-note">${t('Telas escogidas una a una. Algunas se agotan, pero si una gusta mucho, la reponemos.')}</p></div>
         <ul class="fabric-grid">${fabrics}</ul>
       </div>
     </section>
 
     <section class="container section-sm" id="instagram">
       ${panelHead('@' + esc(CFG.instagram.user), `https://instagram.com/${encodeURIComponent(CFG.instagram.user)}`, 'Seguir')}
+      <div class="ig-embeds" id="ig-embeds" hidden></div>
       <div class="ig-grid" id="ig-grid"><p class="muted">${t('Cargando publicaciones…')}</p></div>
     </section>
 
@@ -352,6 +399,8 @@
       html,
       mount(root) {
         loadInstagram($('#ig-grid', root));
+        const join = $('#join-club', root);
+        if (join) join.addEventListener('click', openClubModal);
         $('#contact-form', root).addEventListener('submit', onContactSubmit);
         nextOnEnter($('#contact-form', root));
       },
@@ -425,6 +474,7 @@
       ? (CFG.embroidery.namePriceIncluded ? t('El bordado del nombre está incluido en el precio.') : `+${money(CFG.embroidery.pricePerInitial)}`)
       : t('Bordado a mano · +{price} por inicial (máx. {max}).', { price: money(CFG.embroidery.pricePerInitial), max: CFG.embroidery.maxInitials });
     const avail = DATA.fabrics.filter((f) => f.status !== 'agotada').length;
+    const photos = [p.photo].concat(p.gallery || []).filter(Boolean);
 
     const related = DATA.products.filter((x) => x.line === p.line && x.id !== p.id).concat(DATA.products.filter((x) => x.collection !== p.collection && x.price < 40).slice(0, 3)).slice(0, 4);
 
@@ -446,6 +496,8 @@
           <h1>${esc(p.name)}</h1>
           <p class="pp-price"><span id="unit-price"></span> <small id="price-breakdown"></small></p>
           <p class="pp-desc">${esc(p.description)}</p>
+          ${photos.length ? `<div class="pp-photos"><p class="label">${t('Fotos reales')}</p><div class="pp-thumbs">${photos.map((src, i) => `<button type="button" class="pp-thumb" data-photo="${i}" aria-label="${t('Ver foto real {n} de {total}', { n: i + 1, total: photos.length })}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div><p class="hint">${t('Pieza hecha en el taller. La tuya se cose con la tela que elijas.')}</p></div>` : ''}
+          ${p.embroidery ? '' : `<p class="pp-noemb">${t('Esta pieza no lleva bordado: el bordado está disponible en artículos seleccionados.')}</p>`}
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
             <details class="acc" open>
@@ -456,7 +508,7 @@
                 <p class="hint"><i class="sw-flag" aria-hidden="true">!</i> ${t('Últimos metros · Las telas agotadas no se pueden elegir.')}</p>
               </div>
             </details>
-            <details class="acc" ${isName ? 'open' : ''}>
+            ${p.embroidery ? `<details class="acc" ${isName ? 'open' : ''}>
               <summary><span class="num" aria-hidden="true">02</span><span class="acc-title"><strong>${isName ? t('El nombre') : t('El bordado')}</strong><small>${isName ? t('Bordado a mano, incluido') : t('Iniciales a mano · +{price} por letra', { price: money(CFG.embroidery.pricePerInitial) })}</small></span></summary>
               <div class="acc-body">
                 ${isName ? '' : `<label class="switch"><input type="checkbox" id="emb-on" ${st.embOn ? 'checked' : ''}><span></span> ${t('Añadir iniciales bordadas a mano')}</label>`}
@@ -470,16 +522,16 @@
                 </div>
                 <p class="hint">${embPriceNote}</p>
               </div>
-            </details>
+            </details>` : ''}
             <details class="acc">
-              <summary><span class="num" aria-hidden="true">03</span><span class="acc-title"><strong>${t('Los detalles')}</strong><small>${t('Charms y accesorios para hacerlo suyo')}</small></span></summary>
+              <summary><span class="num" aria-hidden="true">${p.embroidery ? '03' : '02'}</span><span class="acc-title"><strong>${t('Los detalles')}</strong><small>${t('Charms y accesorios para hacerlo suyo')}</small></span></summary>
               <div class="acc-body">
                 <div class="charm-list">${DATA.charms.map((ch) => `<label class="charm-opt"><input type="checkbox" value="${ch.id}" ${st.charms.has(ch.id) ? 'checked' : ''}><span class="charm-ico">${miniCharm(ch)}</span><span>${esc(ch.name)}</span><span class="muted">+${money(ch.price)}</span></label>`).join('')}</div>
                 <p class="hint">${t('¿Buscas otro detalle? Cuéntanoslo en las notas.')}</p>
               </div>
             </details>
             <details class="acc">
-              <summary><span class="num" aria-hidden="true">04</span><span class="acc-title"><strong>${t('La ficha')}</strong><small>${t('Medidas y cuidados')}</small></span></summary>
+              <summary><span class="num" aria-hidden="true">${p.embroidery ? '04' : '03'}</span><span class="acc-title"><strong>${t('La ficha')}</strong><small>${t('Medidas y cuidados')}</small></span></summary>
               <div class="acc-body">
                 <div class="care-label"><h4>Detallarte · Handmade</h4>
                 <table class="spec"><tbody>${p.dims.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}
@@ -493,7 +545,7 @@
               <button class="btn btn-lg" type="submit" id="add-btn">${editing ? t('Guardar cambios') : t('Añadir al encargo')}</button>
             </div>
             ${editing ? '' : `<button class="btn btn-ghost btn-lg btn-block" type="button" id="buy-now">${t('Lo quiero ya')}</button>`}
-            <p class="pack-hint">${icon('gift')}<span>${t('Combina 2 o más piezas de cualquier colección y te aplicamos un {pct} % de descuento automático.', { pct: CFG.pack.discountPercent })}</span></p>
+            <p class="pack-hint">${icon('gift')}<span>${t('Combina 2 o más piezas de cualquier colección y te aplicamos un {pct} % de descuento automático.', { pct: packPct() })}</span></p>
           </form>
         </div>
       </div>
@@ -560,7 +612,8 @@
           if (st.embOn) $('#emb-text', form).focus({ preventScroll: true });
           refresh(root);
         });
-        $('#emb-text', form).addEventListener('input', (e) => {
+        const embText = $('#emb-text', form);
+        if (embText) embText.addEventListener('input', (e) => {
           let v = e.target.value;
           if (!isName) v = v.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '').toUpperCase().slice(0, CFG.embroidery.maxInitials);
           else v = v.replace(/[<>]/g, '').slice(0, 12);
@@ -570,6 +623,7 @@
         });
         $$('.charm-opt input', form).forEach((cb) => cb.addEventListener('change', () => { cb.checked ? st.charms.add(cb.value) : st.charms.delete(cb.value); refresh(root); }));
         $('#notes', form).addEventListener('input', (e) => (st.notes = e.target.value));
+        $$('.pp-thumb', root).forEach((b) => b.addEventListener('click', () => openPhotos(photos, +b.dataset.photo, p.name)));
         const buyNow = $('#buy-now', form);
         if (buyNow) buyNow.addEventListener('click', () => {
           if (st.embOn && !st.emb.text.trim()) { toast(isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.')); $('#emb-text', form).focus(); return; }
@@ -588,8 +642,8 @@
           pack.add(current());
           const n = pack.count();
           toast(n >= CFG.pack.minItems
-            ? `${t('Añadido. ¡Tu pack ya tiene un {pct} % de descuento!', { pct: CFG.pack.discountPercent })} <a href="#/encargo">${t('Ver encargo')} →</a>`
-            : `${t('Añadido a tu encargo. Añade otra pieza y consigue un {pct} % de descuento.', { pct: CFG.pack.discountPercent })} <a href="#/encargo">${t('Ver encargo')} →</a>`);
+            ? `${t('Añadido. ¡Tu pack ya tiene un {pct} % de descuento!', { pct: packPct() })} <a href="#/encargo">${t('Ver encargo')} →</a>`
+            : `${t('Añadido a tu encargo. Añade otra pieza y consigue un {pct} % de descuento.', { pct: packPct() })} <a href="#/encargo">${t('Ver encargo')} →</a>`);
           bump();
         });
         refresh(root);
@@ -635,7 +689,7 @@
         html: `<div class="container narrow empty-pack">
           ${crumbs([[t('Inicio'), '#/'], [t('Mi encargo')]])}
           <h1>${t('Tu encargo está vacío')}</h1>
-          <p class="lead" style="margin-inline:auto">${t('Elige piezas de cualquier colección, personalízalas y crea tu pack con un {pct} % de descuento automático.', { pct: CFG.pack.discountPercent })}</p>
+          <p class="lead" style="margin-inline:auto">${t('Elige piezas de cualquier colección, personalízalas y crea tu pack con un {pct} % de descuento automático.', { pct: packPct() })}</p>
           <div class="coll-links">${DATA.collections.map((c) => `<a class="btn btn-ghost" href="#/coleccion/${c.id}">${esc(c.name)}</a>`).join('')}</div>
         </div>`,
       };
@@ -654,7 +708,7 @@
           <p class="label">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
           <h3>${esc(p.name)}</h3>
           <ul class="pi-spec">${describeItem(it).map(([k, v]) => `<li><span>${esc(k)}:</span> ${esc(v)}</li>`).join('')}</ul>
-          ${d ? `<p class="pi-discount">${t('−{pct} % aplicado en una unidad ({amount})', { pct: CFG.pack.discountPercent, amount: money(-u * CFG.pack.discountPercent / 100) })}</p>` : ''}
+          ${d ? `<p class="pi-discount">${t('−{pct} % aplicado en una unidad ({amount})', { pct: packPct(), amount: money(-u * packPct() / 100) })}</p>` : ''}
           <div class="pi-actions">
             <div class="qty" role="group" aria-label="${t('Cantidad')}"><button type="button" data-act="dec" aria-label="${t('Menos')}">−</button><output>${it.qty}</output><button type="button" data-act="inc" aria-label="${t('Más')}">+</button></div>
             <a class="link" href="#/producto/${p.id}?editar=${it.uid}" aria-label="${t('Editar')} ${esc(p.name)}">${t('Editar')}</a>
@@ -667,7 +721,7 @@
 
     const progress = tot.units >= CFG.pack.minItems
       ? `<div class="pack-progress ok">${icon('sparkle')} ${t('¡Pack conseguido! Se aplica un {note}.', { note: tot.note })}</div>`
-      : `<div class="pack-progress">${icon('gift')} ${t('Añade {n} pieza más de cualquier colección y obtén un {pct} % de descuento.', { n: CFG.pack.minItems - tot.units, pct: CFG.pack.discountPercent })}</div>`;
+      : `<div class="pack-progress">${icon('gift')} ${t('Añade {n} pieza más de cualquier colección y obtén un {pct} % de descuento.', { n: CFG.pack.minItems - tot.units, pct: packPct() })}</div>`;
 
     return {
       title: t('Mi encargo'),
@@ -683,10 +737,15 @@
               <div><dt>${t('Artículos')}</dt><dd>${tot.units}</dd></div>
               <div><dt>${t('Envío')}</dt><dd class="muted">${t('Se confirma por email')}</dd></div>
               <div><dt>Subtotal</dt><dd>${money(tot.subtotal)}</dd></div>
-              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
+              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${perks.club ? t('Descuento pack Club') : t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
+              ${tot.firstDiscount ? `<div class="disc"><dt>${t('Primera compra')} <small>−${firstPct()} %</small></dt><dd>−${money(tot.firstDiscount)}</dd></div>` : ''}
               <div class="total"><dt>${t('Total estimado')}</dt><dd>${money(tot.total)}</dd></div>
             </dl>
-            <p class="hint">${t('Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas.')}</p>
+            <div class="perks">
+              <label class="switch"><input type="checkbox" id="perk-club" ${perks.club ? 'checked' : ''}><span></span> <span>${t('Soy del Club Detallarte')} <small>${t('{pct} % en packs en vez del {base} %', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</small></span></label>
+              <label class="switch"><input type="checkbox" id="perk-first" ${perks.first ? 'checked' : ''}><span></span> <span>${t('Es mi primera compra')} <small>${t('{pct} % de descuento de bienvenida', { pct: firstPct() })}</small></span></label>
+            </div>
+            <p class="hint">${t('Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas. Los descuentos de Club y primera compra se comprueban al confirmar tu encargo.')}</p>
             <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">${t('¡Lo quiero!')} ${icon('heart')}</button>
             <button class="link link-danger" type="button" id="clear-btn">${t('Vaciar encargo')}</button>
           </aside>
@@ -720,6 +779,7 @@
           toast(t('Has vaciado tu encargo.'), { label: t('Deshacer'), fn: () => { pack.items = prev; pack.save(); router(); } });
         });
         $('#want-btn', root).addEventListener('click', openOrderModal);
+        [['#perk-club', 'club'], ['#perk-first', 'first']].forEach(([sel, k]) => $(sel, root).addEventListener('change', (e) => { perks.set(k, e.target.checked); router({ keepScroll: true }); }));
         if (orderAfterRoute) { orderAfterRoute = false; setTimeout(openOrderModal, 60); }
       },
     };
@@ -746,7 +806,7 @@
     openModal(`
       <h2 id="modal-title">${t('¡Lo quiero!')} ${icon('heart')}</h2>
       <p class="muted">${t('Déjanos tus datos y te escribiremos para confirmar telas, plazos y envío.')} <strong>${t('No se realiza ningún pago ahora.')}</strong></p>
-      <div class="mini-summary">${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}<strong>${t('Total estimado')}: ${money(tot.total)}${tot.discount ? ` <small>${t('(incluye −{amount} pack)', { amount: money(tot.discount) })}</small>` : ''}</strong></div>
+      <div class="mini-summary">${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}<strong>${t('Total estimado')}: ${money(tot.total)}${tot.discount + tot.firstDiscount ? ` <small>${t('(incluye −{amount} de descuento)', { amount: money(tot.discount + tot.firstDiscount) })}</small>` : ''}</strong></div>
       <form id="order-form" class="form" novalidate>
         <div class="form-row">
           <div class="field"><label for="o-name">${t('Nombre y apellidos')} *</label><input id="o-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
@@ -762,6 +822,7 @@
             <select id="o-pref" name="contacto"><option value="Email">Email</option><option value="WhatsApp">WhatsApp</option><option value="Teléfono">${t('Teléfono')}</option></select></div>
         </div>
         <div class="field"><label for="o-msg">${t('Comentarios')}</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="${t('Evento, regalo, dudas sobre telas…')}"></textarea></div>
+        ${perks.club ? '' : `<label class="check"><input type="checkbox" name="club" value="Sí"> ${t('Quiero unirme al Club Detallarte ({pct} % en mis packs).', { pct: CFG.pack.clubPercent })}</label>`}
         <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para gestionar este encargo.')} *</label>
         <button class="btn btn-lg btn-block btn-love" type="submit">${icon('heart')} ${t('Enviar mi encargo')}</button>
         <p class="form-status" role="status" aria-live="polite"></p>
@@ -809,7 +870,8 @@
     if (c.telefono) L.push(`Teléfono: ${c.telefono}`);
     if (c.ciudad) L.push(`Ciudad / Provincia: ${c.ciudad}`);
     if (c.fecha) L.push(`Fecha deseada: ${c.fecha}`);
-    L.push(`Contacto preferido: ${c.contacto}`, `Idioma de la web: ${clientLang === 'en' ? 'Inglés (responder en inglés)' : 'Español'}`, '');
+    L.push(`Contacto preferido: ${c.contacto}`, `Idioma de la web: ${clientLang === 'en' ? 'Inglés (responder en inglés)' : 'Español'}`);
+    L.push(`Club Detallarte: ${perks.club ? 'dice ser socia (comprobar)' : c.club ? 'quiere unirse' : 'no'}`, `Primera compra: ${perks.first ? 'sí (comprobar)' : 'no indicada'}`, '');
     L.push('PRODUCTOS', '-'.repeat(40));
     pack.items.forEach((it, i) => {
       const p = product(it.productId);
@@ -818,12 +880,13 @@
       L.push(`   Ref. producto: ${p.id}`);
       describeItem(it).forEach(([k, v]) => L.push(`   ${k}: ${v}`));
       L.push(`   Cantidad: ${it.qty} × ${money(u)} = ${money(u * it.qty)}`);
-      if (tot.discountedUid === it.uid) L.push(`   Descuento pack: −${CFG.pack.discountPercent}% en 1 unidad`);
+      if (tot.discountedUid === it.uid) L.push(`   Descuento pack: −${packPct()}% en 1 unidad`);
       L.push('');
     });
     L.push('-'.repeat(40));
     L.push(`Artículos: ${tot.units}`, `Subtotal: ${money(tot.subtotal)}`);
-    L.push(`Descuento pack: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : 'no aplica'}`);
+    L.push(`Descuento pack${perks.club ? ' (Club)' : ''}: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : 'no aplica'}`);
+    if (tot.firstDiscount) L.push(`Descuento primera compra: −${money(tot.firstDiscount)} (${firstPct()} %)`);
     L.push(`TOTAL ESTIMADO: ${money(tot.total)}`, '');
     if (c.comentarios) L.push('COMENTARIOS', c.comentarios, '');
     L.push('Envío y plazos pendientes de confirmar con el cliente según disponibilidad de telas.');
@@ -843,13 +906,15 @@
     btn.disabled = true; btn.textContent = t('Enviando…');
     const res = await sendEmail({
       subject,
-      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, total_estimado: withLang('es', () => money(tot.total)), encargo: text },
+      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: perks.club ? 'Socia' : c.club ? 'Quiere unirse' : 'No', primera_compra: perks.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
       text,
       replyTo: c.email,
     });
     if (res.ok) {
       const summary = text;
       pack.clear();
+      if (perks.first) perks.set('first', false);
+      if (c.club) perks.set('club', true);
       $('#modal-content').innerHTML = `<div class="success">
         <div class="success-ico">${icon('heart')}</div>
         <h2 id="modal-title">${t('¡Gracias, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2>
@@ -912,12 +977,10 @@
 
   /* ===================== INSTAGRAM ===================== */
   /* Publicaciones de muestra (productos del catálogo) mientras no haya feed real conectado */
-  const demoPosts = [
-    ['bloom-saco', 'liberty-floral', null], ['essential-neceser-carro', 'vichy-rosa', { text: 'MLG', font: 'serif', thread: 'blanco' }],
-    ['toalla-cloud', 'seersucker-celeste', { text: 'H', font: 'script', thread: 'azul' }], ['cruz-grande', 'lino-natural', { text: 'A', font: 'script', thread: 'dorado' }],
-    ['babita-bloom', 'cerezas', null], ['dream-bolso', 'vichy-salvia', { text: 'NR', font: 'round', thread: 'blanco' }],
-    ['nombre-bebe', 'muselina-rosa', { text: 'Lucía', font: 'script', thread: 'blanco' }], ['porta-anillos', 'lino-natural', { text: 'C&J', font: 'serif', thread: 'dorado' }],
-  ].map(([pid, fab, emb]) => ({ pid, fab, emb, demo: true, get caption() { return `${product(pid).name}. ${product(pid).description}`; } }));
+  /* Sin feed conectado: fotos reales del taller (las de las fichas), enlazadas a su producto */
+  const demoPosts = ['bloom-bolso', 'calm-saco', 'cruz-grande', 'toalla-cloud', 'dream-bolso', 'nombre-bebe', 'mumsbag-weekend', 'saquito-arras']
+    .filter((pid) => product(pid) && product(pid).photo)
+    .map((pid) => ({ pid, demo: true, get img() { return product(pid).photo; }, get caption() { return `${product(pid).name}. ${product(pid).description}`; } }));
   let igPosts = [];
   async function loadInstagram(grid) {
     if (!grid) return;
@@ -930,17 +993,20 @@
         igPosts = list.slice(0, 8).map((x) => {
           const video = /video/i.test(x.mediaType || x.media_type || '');
           const img = video ? (x.thumbnailUrl || x.thumbnail_url) : ((x.sizes && x.sizes.medium && x.sizes.medium.mediaUrl) || x.mediaUrl || x.media_url);
-          return { img, link: x.permalink, caption: x.prunedCaption || x.caption || '' };
+          const comments = (x.comments && (x.comments.data || x.comments)) || [];
+          return { img, link: x.permalink, caption: x.prunedCaption || x.caption || '', likes: x.likeCount ?? x.like_count, ncomments: x.commentsCount ?? x.comments_count, comments: Array.isArray(comments) ? comments.slice(0, 3).map((c) => ({ user: c.username || (c.from && c.from.username) || '', text: c.text || '' })).filter((c) => c.text) : [] };
         }).filter((x) => x.img);
       } catch (e) { igPosts = []; }
     }
     // Publicaciones elegidas: inserciones oficiales de Instagram
     const permalinks = (CFG.instagram.posts || []).map(igPermalink).filter(Boolean);
-    if (!igPosts.length && permalinks.length) { renderIgEmbeds(grid, permalinks); return; }
+    const embeds = $('#ig-embeds');
+    if (!igPosts.length && permalinks.length && embeds) renderIgEmbeds(embeds, permalinks);
     if (!igPosts.length) igPosts = demoPosts.map((d) => Object.assign(Object.create(d), { link: `https://instagram.com/${CFG.instagram.user}` }));
     grid.innerHTML = igPosts.map((post, i) => `<button type="button" class="ig-tile reveal" data-i="${i}" aria-label="${t('Ver publicación')}: ${esc(post.caption.slice(0, 60))}">
         <span class="ig-media">${igMedia(post)}</span>
         <span class="ig-over">${icon('instagram')} ${post.demo ? t('Ver pieza') : t('Ver')}</span>
+        ${post.likes != null || post.ncomments != null ? `<span class="ig-stats">${post.likes != null ? `${icon('heart')} ${post.likes}` : ''} ${post.ncomments != null ? `${icon('chat')} ${post.ncomments}` : ''}</span>` : ''}
       </button>`).join('');
     observeReveal();
     grid.addEventListener('click', (e) => { const tile = e.target.closest('.ig-tile'); if (tile) openIg(+tile.dataset.i); });
@@ -952,8 +1018,8 @@
   }
   /** Muestra publicaciones reales con el sistema oficial de inserción de Instagram (embed.js). */
   function renderIgEmbeds(grid, links) {
-    grid.classList.add('ig-embeds');
-    grid.innerHTML = links.slice(0, 9).map((u) => `<div class="ig-embed"><blockquote class="instagram-media" data-instgrm-permalink="${esc(u)}?utm_source=ig_embed" data-instgrm-version="14"><a href="${esc(u)}" target="_blank" rel="noopener">${t('Ver esta publicación en Instagram')}</a></blockquote></div>`).join('');
+    grid.hidden = false;
+    grid.innerHTML = `<p class="label">${t('Últimas publicaciones')}</p><div class="ig-embed-row">` + links.slice(0, 6).map((u) => `<div class="ig-embed"><blockquote class="instagram-media" data-instgrm-captioned data-instgrm-permalink="${esc(u)}?utm_source=ig_embed" data-instgrm-version="14"><a href="${esc(u)}" target="_blank" rel="noopener">${t('Ver esta publicación en Instagram')}</a></blockquote></div>`).join('') + '</div>';
     const process = () => window.instgrm && window.instgrm.Embeds.process();
     if (window.instgrm) process();
     else if (!document.getElementById('ig-embed-js')) {
@@ -963,7 +1029,7 @@
     }
   }
   function igMedia(post) {
-    if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy">`;
+    if (post.img) return `<img src="${esc(post.img)}" alt="" loading="lazy" decoding="async">`;
     const p = product(post.pid);
     return Art.scene([{ product: p, cfg: { fabrics: [post.fab, 'topitos-crema'], embroidery: post.emb }, x: 250, y: 255, w: 380 }], { studio: true, tone: 'sand', w: 500, h: 500, label: post.caption });
   }
@@ -976,6 +1042,8 @@
         <div class="ig-modal-body">
           <p class="ig-user"><span class="ig-avatar" aria-hidden="true">D</span> <strong id="modal-title">@${esc(CFG.instagram.user)}</strong></p>
           <p>${esc(post.caption)}</p>
+          ${post.likes != null || post.ncomments != null ? `<p class="ig-stats-line">${post.likes != null ? `${icon('heart')} ${t('{n} me gusta', { n: post.likes })}` : ''} ${post.ncomments != null ? `${icon('chat')} ${t('{n} comentarios', { n: post.ncomments })}` : ''}</p>` : ''}
+          ${post.comments && post.comments.length ? `<ul class="ig-comments">${post.comments.map((c) => `<li><strong>${esc(c.user)}</strong> ${esc(c.text)}</li>`).join('')}</ul>` : ''}
           <div class="ig-actions">
             ${post.pid
               ? `<a class="btn btn-sm" href="#/producto/${post.pid}" data-close>${t('Personalizar este producto')}</a><a class="link" href="${profile}" target="_blank" rel="noopener">${icon('instagram')} ${t('Ver perfil en Instagram')}</a>`
@@ -1006,6 +1074,51 @@
 
   /* ===================== MODAL / TOAST / VARIOS ===================== */
   let lastFocus = null;
+  /* Alta en el Club Detallarte (llega por email a Detallarte) */
+  function openClubModal() {
+    openModal(`<h2 id="modal-title">Club Detallarte</h2>
+      <p class="muted">${t('Únete al club y tus packs tendrán un {pct} % de descuento en vez del {base} %.', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
+      <form id="club-form" class="form" novalidate>
+        <div class="field"><label for="k-name">${t('Nombre')}</label><input id="k-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
+        <div class="field"><label for="k-email">Email</label><input id="k-email" name="email" type="email" required autocomplete="email" enterkeyhint="done"></div>
+        <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use estos datos para gestionar mi alta en el Club.')}</label>
+        <button class="btn btn-block" type="submit">${t('Unirme al Club')}</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>`);
+    const form = $('#club-form');
+    nextOnEnter(form);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate(form)) return;
+      const c = Object.fromEntries(new FormData(form).entries());
+      const btn = $('button[type="submit"]', form);
+      btn.disabled = true; btn.textContent = t('Enviando…');
+      const text = withLang('es', () => `ALTA EN EL CLUB DETALLARTE\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}`);
+      const res = await sendEmail({ subject: `Alta Club Detallarte · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, idioma: LANG === 'en' ? 'Inglés' : 'Español', mensaje: text }, text, replyTo: c.email });
+      if (res.ok) {
+        perks.set('club', true);
+        $('#modal-content').innerHTML = `<div class="success"><div class="success-ico">${icon('sparkle')}</div><h2 id="modal-title">${t('¡Bienvenida al Club, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2><p>${t('Desde ahora tus packs tienen un {pct} % de descuento. Lo confirmaremos al responder a tu encargo.', { pct: CFG.pack.clubPercent })}</p><a class="btn" href="#/" data-close>${t('Seguir mirando')}</a></div>`;
+        router({ keepScroll: true });
+      } else {
+        btn.disabled = false; btn.textContent = t('Unirme al Club');
+        $('.form-status', form).innerHTML = `${t('No se ha podido enviar. Inténtalo de nuevo o escríbenos a')} <a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a>.`;
+      }
+    });
+    setTimeout(() => $('#k-name').focus(), 50);
+  }
+
+  /* Visor de fotos reales del producto */
+  function openPhotos(list, i, name) {
+    const show = (k) => {
+      i = (k + list.length) % list.length;
+      $('#modal-content').innerHTML = `<h2 id="modal-title" class="sr-only">${esc(name)}</h2><figure class="photo-view"><img src="${esc(list[i])}" alt="${esc(t('{name}: foto real {n} de {total}', { name, n: i + 1, total: list.length }))}"><figcaption>${esc(name)}${list.length > 1 ? ` · ${i + 1}/${list.length}` : ''}</figcaption></figure>
+        ${list.length > 1 ? `<div class="photo-nav"><button type="button" class="icon-btn" data-step="-1" aria-label="${t('Foto anterior')}">←</button><button type="button" class="icon-btn" data-step="1" aria-label="${t('Foto siguiente')}">→</button></div>` : ''}`;
+      $$('[data-step]', $('#modal-content')).forEach((b) => b.addEventListener('click', () => show(i + +b.dataset.step)));
+    };
+    openModal('', 'photo-modal');
+    show(i);
+  }
+
   function openModal(html, cls = '') {
     const modal = $('#modal');
     if (!modal.open) lastFocus = document.activeElement;
@@ -1105,6 +1218,7 @@
     };
     if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => showMini(!en.isIntersecting), { threshold: 0 }).observe(mast);
     else window.addEventListener('scroll', () => showMini(window.scrollY > mast.offsetHeight), { passive: true });
+    $$('[data-more]').forEach((b) => b.addEventListener('click', openMore));
     $$('[data-search]').forEach((b) => b.addEventListener('click', openSearch));
     $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
     setLang(LANG);

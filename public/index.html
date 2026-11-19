@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Detallarte HANDMADE · Costura artesanal para bebés y mamás</title>
   <meta name="description" content="Detallarte HANDMADE: neceseres, sacos de capazo, bolsos, toallas, babitas y recuerdos bordados a mano para bebés, mamás y ocasiones especiales. Ediciones limitadas.">
-  <meta name="theme-color" content="#efe7dd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f6ede8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f0e0d" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-title" content="Detallarte">
@@ -18,34 +18,40 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Great+Vibes&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Quicksand:wght@700&display=swap" rel="stylesheet">
   <!-- ?v= fuerza a descargar de nuevo CSS/JS; _headers ya hace que se revaliden en cada visita -->
-  <link rel="stylesheet" href="css/styles.css?v=20261118-15">
+  <link rel="stylesheet" href="css/styles.css?v=20261119-1">
 </head>
 <body>
   <a class="skip-link" href="#app" data-i18n>Saltar al contenido</a>
 
-  <div class="topbar"><div class="container topbar-inner"><span class="tb-side" aria-hidden="true"></span><p role="note"><span data-i18n>Ediciones limitadas</span> <span aria-hidden="true">—</span> <span data-i18n>sujetas a disponibilidad de telas</span><span class="tb-extra"> <span aria-hidden="true">·</span> <span data-i18n>5 % de descuento al crear tu pack</span></span></p><div class="lang-switch" role="group" aria-label="Idioma" data-i18n-aria><button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button><button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button></div></div></div>
+  <div class="topbar"><div class="container topbar-inner"><span class="tb-side" aria-hidden="true"></span><p role="note"><span data-i18n>Ediciones limitadas</span> <span aria-hidden="true">—</span> <span data-i18n>sujetas a disponibilidad de telas</span><span class="tb-extra"> <span aria-hidden="true">·</span> <span data-i18n>15 % de descuento en tu primera compra</span></span></p><div class="lang-switch" role="group" aria-label="Idioma" data-i18n-aria><button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button><button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button></div></div></div>
 
-  <!-- Cabecera grande de marca (al entrar) -->
+  <!-- Cabecera de marca: menú a la izquierda, logotipo centrado, iconos y contacto a la derecha -->
   <header class="masthead" id="masthead">
     <div class="container mast-top">
       <button type="button" class="icon-btn search-btn" data-search aria-label="Buscar" data-i18n-aria><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+      <nav class="mast-nav" aria-label="Principal" data-i18n-aria>
+        <div class="mast-tabs">
+          <a href="#/" data-nav="home" data-i18n>Inicio</a>
+          <a href="#/coleccion/mum-beauty" data-nav="mum-beauty">Mum &amp; Beauty</a>
+          <a href="#/coleccion/woman" data-nav="woman">Woman</a>
+          <a href="#/coleccion/baby" data-nav="baby">Baby</a>
+          <a href="#/coleccion/extras" data-nav="extras">Extras</a>
+          <a href="#/coleccion/special" data-nav="special">Special</a>
+        </div>
+      </nav>
       <a href="#/" class="mast-logo" aria-label="Detallarte Handmade · Inicio" data-i18n-aria>
         <picture>
           <source srcset="assets/logo-detallarte-claro.png" media="(prefers-color-scheme: dark)">
           <img src="assets/logo-detallarte.png" alt="Detallarte Handmade" width="668" height="600">
         </picture>
       </a>
-      <a href="#/encargo" class="icon-btn pack-btn" aria-label="Mi encargo" data-i18n-aria><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l-1 11.5h-11L5.5 8.5Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg><span class="pack-count" hidden>0</span></a>
-    </div>
-    <nav class="mast-nav" aria-label="Principal" data-i18n-aria>
-      <div class="container mast-tabs">
-        <a href="#/" data-nav="home" data-i18n>Inicio</a>
-        <a href="#/coleccion/mum-beauty" data-nav="mum-beauty">Mum &amp; Beauty</a>
-        <a href="#/coleccion/baby" data-nav="baby">Baby</a>
-        <a href="#/coleccion/extras" data-nav="extras">Extras</a>
-        <a href="#/coleccion/special" data-nav="special">Special</a>
+      <div class="mast-icons">
+        <button type="button" class="icon-btn search-btn-2" data-search aria-label="Buscar" data-i18n-aria><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+        <a href="https://instagram.com/detallartestudio_" class="icon-btn ig-btn" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></svg></a>
+        <a href="#/encargo" class="icon-btn pack-btn" aria-label="Mi encargo" data-i18n-aria><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l-1 11.5h-11L5.5 8.5Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg><span class="pack-count" hidden>0</span></a>
+        <a href="#/?s=contacto" class="btn btn-pink btn-sm mast-contact" data-i18n>Contacto</a>
       </div>
-    </nav>
+    </div>
   </header>
 
   <!-- Barra compacta que aparece al bajar -->
@@ -60,6 +66,7 @@
       <nav class="mini-nav" aria-label="Principal (compacta)" data-i18n-aria>
         <a href="#/" data-nav="home" data-i18n>Inicio</a>
         <a href="#/coleccion/mum-beauty" data-nav="mum-beauty">Mum &amp; Beauty</a>
+        <a href="#/coleccion/woman" data-nav="woman">Woman</a>
         <a href="#/coleccion/baby" data-nav="baby">Baby</a>
         <a href="#/coleccion/extras" data-nav="extras">Extras</a>
         <a href="#/coleccion/special" data-nav="special">Special</a>
@@ -74,13 +81,13 @@
   <nav class="tabbar" aria-label="Secciones" data-i18n-aria>
     <a href="#/" data-nav="home"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg><span data-i18n>Inicio</span></a>
     <a href="#/coleccion/mum-beauty" data-nav="mum-beauty"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5v6.5M9.5 21h5M9.6 7.2A2.8 2.8 0 0 1 12 5.8"/></svg><span>Mum &amp; Beauty</span></a>
+    <a href="#/coleccion/woman" data-nav="woman"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5c0 2 1.3 3.5 3 3.5s3-1.5 3-3.5"/><path d="M9 3.5 6.5 5v5.5L5 20.5h14l-1.5-10V5L15 3.5"/><path d="M7 11.5h10"/></svg><span>Woman</span></a>
     <a href="#/coleccion/baby" data-nav="baby"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5H6l2 8.5h10.5"/><path d="M12.5 4a7 7 0 0 1 7 7v2.5H8"/><path d="M12.5 4v6.5h7"/><circle cx="9.5" cy="18.5" r="2"/><circle cx="17" cy="18.5" r="2"/></svg><span>Baby</span></a>
-    <a href="#/coleccion/extras" data-nav="extras"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Extras</span></a>
-    <a href="#/coleccion/special" data-nav="special"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9.5" width="16" height="11" rx="1.5"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5S10.6 3 8.6 3 6 5 8.2 6.5M12 6.5S13.4 3 15.4 3 18 5 15.8 6.5"/></svg><span>Special</span></a>
+    <button type="button" class="tab-more" data-nav="more" data-more aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span data-i18n>Más</span></button>
   </nav>
 
   <main id="app" tabindex="-1">
-    <noscript><div class="container"><p>Esta web necesita JavaScript para mostrar el catálogo y el configurador. Escríbenos a hola@detallarte.com. · This website needs JavaScript to show the catalogue.</p></div></noscript>
+    <noscript><div class="container"><p>Esta web necesita JavaScript para mostrar el catálogo y el configurador. Escríbenos a detallartestudio@hotmail.com. · This website needs JavaScript to show the catalogue.</p></div></noscript>
   </main>
 
   <section class="trust-bar" aria-label="Garantías" data-i18n-aria><ul class="container"><li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 18.5 5.5"/><ellipse cx="19.2" cy="4.8" rx="1.2" ry="2.4" transform="rotate(45 19.2 4.8)"/><path d="M19 5c3 4-6 6-3 11s-8 4-10 1"/></svg><span><strong data-i18n>Hecho a mano</strong><small data-i18n>Pieza a pieza, en el taller</small></span></li><li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/></svg><span><strong data-i18n>Edición limitada</strong><small data-i18n>Sujeta a disponibilidad de telas</small></span></li><li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg><span><strong data-i18n>Sin pago online</strong><small data-i18n>Confirmamos cada encargo por email</small></span></li><li><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.2l1.3-3.9A8 8 0 1 1 8.2 19Z"/></svg><span><strong data-i18n>Atención personal</strong><small data-i18n>Te asesoramos en tu encargo</small></span></li></ul></section>
@@ -98,6 +105,7 @@
         <h3 data-i18n>Colecciones</h3>
         <ul>
           <li><a href="#/coleccion/mum-beauty">Mum &amp; Beauty</a></li>
+          <li><a href="#/coleccion/woman">Woman</a></li>
           <li><a href="#/coleccion/baby">Baby</a></li>
           <li><a href="#/coleccion/extras">Extras</a></li>
           <li><a href="#/coleccion/special">Special</a></li>
@@ -107,6 +115,7 @@
         <h3 data-i18n>La casa</h3>
         <ul>
           <li><a href="#/?s=taller" data-i18n>El taller</a></li>
+          <li><a href="#/?s=club" data-i18n>Club Detallarte</a></li>
           <li><a href="#/?s=como-funciona" data-i18n>Cómo encargar</a></li>
           <li><a href="#/?s=telas" data-i18n>Las telas</a></li>
         </ul>
@@ -134,10 +143,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=20261118-15"></script>
-  <script src="js/data.js?v=20261118-15"></script>
-  <script src="js/i18n.js?v=20261118-15"></script>
-  <script src="js/illustrations.js?v=20261118-15"></script>
-  <script src="js/app.js?v=20261118-15"></script>
+  <script src="js/config.js?v=20261119-1"></script>
+  <script src="js/data.js?v=20261119-1"></script>
+  <script src="js/i18n.js?v=20261119-1"></script>
+  <script src="js/illustrations.js?v=20261119-1"></script>
+  <script src="js/app.js?v=20261119-1"></script>
 </body>
 </html>
