@@ -546,9 +546,19 @@
     const base = a.src.replace(/\.jpg$/, '');
     let s = `<image href="${escapeXml(a.src)}" width="${a.w}" height="${a.h}"/>`;
     const fab = cfg.fabrics || [];
-    const k = a.fab || (a.w / 400) * 0.8;
+    const k = a.fab || (a.w / 400) * 0.62;
+    /* Caras de la pieza (opcional): el estampado sigue la orientación de cada cara.
+     * face = { clip: [[x,y],…] (sin clip = toda la foto), m: [a,b,c,d] (matriz del estampado) } */
+    const faces = a.faces || [{ m: [1, 0, 0, 1] }];
+    const D = Math.max(a.w, a.h) * 2;
+    const fill = (f, n) => faces.map((fc, i) => {
+      const [ma, mb, mc, md] = fc.m || [1, 0, 0, 1];
+      const o = fc.o || [0, 0];
+      const clip = fc.clip ? `<clipPath id="${id}${n}c${i}"><polygon points="${fc.clip.map((p) => p.join(',')).join(' ')}"/></clipPath>` : '';
+      return `${clip}<g ${clip ? `clip-path="url(#${id}${n}c${i})"` : ''}><g transform="translate(${o[0]} ${o[1]}) matrix(${ma} ${mb} ${mc} ${md} 0 0) scale(${k.toFixed(3)})"><rect x="${(-D / k).toFixed(0)}" y="${(-D / k).toFixed(0)}" width="${(2 * D / k).toFixed(0)}" height="${(2 * D / k).toFixed(0)}" fill="url(#fab-${f})"/></g></g>`;
+    }).join('');
     const layer = (maskSrc, f, n) => `<mask id="${id}${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="${a.w}" height="${a.h}"><image href="${escapeXml(maskSrc)}" width="${a.w}" height="${a.h}"/></mask>
-      <g mask="url(#${id}${n})"><g transform="scale(${k.toFixed(3)})"><rect width="${(a.w / k).toFixed(1)}" height="${(a.h / k).toFixed(1)}" fill="url(#fab-${f})"/></g></g>`;
+      <g mask="url(#${id}${n})">${fill(f, n)}</g>`;
     if (a.mask && fab[0]) {
       s += layer(`${base}-m.png`, fab[0], 'a');
       if (a.mask2) s += layer(`${base}-m2.png`, fab[1] || fab[0], 'b');

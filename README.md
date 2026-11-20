@@ -27,6 +27,7 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 `src/worker.js` sirve la web y responde en `/api/*`:
 
 - **Club y primera compra automáticos:** al hacer un encargo se reconoce a la clienta por su email o teléfono. Sin encargos anteriores → 15 % de bienvenida. Si un encargo anterior llegó a 50 € → es del Club y su pack tiene un 10 % (en vez del 5 %). La primera compra nunca suma el descuento del Club.
+- **Invitar a una amiga:** si una clienta nueva escribe en el encargo el email o teléfono de quien la invitó y esa persona ya ha comprado antes, a quien invita se le aplica solo un 5 % en su siguiente encargo (uno por cada amiga).
 - **El más visitado:** cada visita a una ficha suma; la portada muestra el artículo con más visitas (mientras no haya visitas, `mostVisited` de `config.js`).
 - Los datos se guardan en un Durable Object con SQLite que Cloudflare crea solo al publicar (incluido en el plan gratuito). No se guardan emails ni teléfonos, solo una huella cifrada (SHA-256) para reconocerlos.
 - El email del encargo indica si es primera compra, si es del Club y los encargos anteriores, para que lo puedas comprobar.
@@ -124,6 +125,13 @@ Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: c
   photos: { 'vichy-rosa': 'assets/img/productos/essential-vichy-rosa.jpg' }
   ```
   Cuando haya foto para la tela elegida, se mostrará la foto (con el bordado superpuesto). Si no la hay, se usa la ilustración generada.
+- Opciones por producto:
+  - `noPreview: true` → se enseña la foto real tal cual (sin pintar la tela ni el bordado encima); la tela elegida se ve en grande en una tarjeta aparte.
+  - `ribbon: ['terciopelo', 'raso']` → la clienta elige la cinta (material y color). Los colores están en `ribbons` al principio de `data.js`.
+  - `embroidery: 'flat', embPrice: 5` → bordado de iniciales o nombre a precio fijo.
+  - `packOf: 6` → el precio es por pack (cruces de bautizo); la cantidad es el número de packs.
+  - `maxThreads: 3` → número máximo de colores del bordado. `priceNote` → nota bajo el precio (p. ej. «Sujeto a personalización»).
+  - `art.faces` → orientación del estampado en cada cara de la pieza (para que siga la perspectiva de la foto).
 - Para añadir una **tela nueva**: añádela a `fabrics` en `data.js` y define su estampado en `patterns` dentro de `js/illustrations.js`.
 
 ## Estructura

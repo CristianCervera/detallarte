@@ -3,11 +3,16 @@
  * ------------------------------------------------------------
  * Sirve la web estática (carpeta public/) y una pequeña API:
  *
- *   POST /api/cliente  { email, telefono }            → { first, club }
- *        ¿Es su primera compra? ¿Es del Club? (sin guardar nada)
- *   POST /api/pedido   { ref, email, telefono, total } → { first, club, previous }
+ *   POST /api/cliente  { email, telefono }            → { first, club, referral }
+ *        ¿Es su primera compra? ¿Es del Club? ¿Tiene un descuento por invitar
+ *        a una amiga pendiente? (sin guardar nada)
+ *   POST /api/pedido   { ref, email, telefono, total, invita? }
+ *        → { first, club, referral, previous, referred }
  *        Registra el encargo y devuelve sus ventajas (calculadas con los
  *        encargos ANTERIORES). Repetir la misma referencia no cuenta dos veces.
+ *        invita = email o teléfono de quien la invitó: si es su primera compra
+ *        y quien invita ya es clienta, a esa clienta le queda un descuento
+ *        para su siguiente encargo (referred = true).
  *   POST /api/visita   { id }                         → registra una visita a una ficha
  *   GET  /api/top                                     → { id } artículo más visitado
  *
@@ -15,6 +20,8 @@
  *   - Primera compra (no hay encargos anteriores con ese email o teléfono): 15 %.
  *   - Club: si alguno de sus encargos anteriores llegó a CLUB_MIN €, en los
  *     siguientes encargos el descuento de pack es del 10 % en vez del 5 %.
+ *   - Invitar a una amiga: 5 % en el siguiente encargo de quien invita
+ *     (uno por cada amiga que hace su primera compra).
  *
  * Privacidad: no se guardan el email ni el teléfono, solo una huella (SHA-256)
  * que permite reconocer a la clienta sin poder leer sus datos.
@@ -30,7 +37,8 @@ export class Store {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS orders (ref TEXT PRIMARY KEY, ehash TEXT, phash TEXT, total REAL, created INTEGER, first INTEGER, club INTEGER);
       CREATE INDEX IF NOT EXISTS orders_e ON orders(ehash);
       CREATE INDEX IF NOT EXISTS orders_p ON orders(phash);
-      CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);`);
+      CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS referrals (from_ref TEXT PRIMARY KEY, ehash TEXT, phash TEXT, used_ref TEXT);`);
   }
 
   previous(ehash, phash, exceptRef = '') {
@@ -44,20 +52,43 @@ export class Store {
     return { first: list.length === 0, club: list.some((o) => o.total >= CLUB_MIN) };
   }
 
+  /** Descuento pendiente por haber invitado a una amiga (el más antiguo sin usar). */
+  credit(ehash, phash) {
+    return this.sql.exec(
+      `SELECT from_ref FROM referrals WHERE used_ref IS NULL AND ((? <> '' AND ehash = ?) OR (? <> '' AND phash = ?)) LIMIT 1`,
+      ehash, ehash, phash, phash,
+    ).toArray()[0];
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const body = request.method === 'POST' ? await request.json() : {};
     if (url.pathname === '/cliente') {
-      return json(this.status(this.previous(body.ehash, body.phash)));
+      return json({ ...this.status(this.previous(body.ehash, body.phash)), referral: !!this.credit(body.ehash, body.phash) });
     }
     if (url.pathname === '/pedido') {
       const same = this.sql.exec('SELECT first, club FROM orders WHERE ref = ?', body.ref).toArray()[0];
       const prev = this.previous(body.ehash, body.phash, body.ref);
-      if (same) return json({ first: !!same.first, club: !!same.club, previous: prev.map((o) => o.ref) });
+      if (same) {
+        const used = this.sql.exec('SELECT 1 FROM referrals WHERE used_ref = ?', body.ref).toArray().length > 0;
+        const gave = this.sql.exec('SELECT 1 FROM referrals WHERE from_ref = ?', body.ref).toArray().length > 0;
+        return json({ first: !!same.first, club: !!same.club, referral: used, referred: gave, previous: prev.map((o) => o.ref) });
+      }
       const st = this.status(prev);
       this.sql.exec('INSERT INTO orders (ref, ehash, phash, total, created, first, club) VALUES (?, ?, ?, ?, ?, ?, ?)',
         body.ref, body.ehash, body.phash, body.total, Date.now(), st.first ? 1 : 0, st.club ? 1 : 0);
-      return json({ ...st, previous: prev.map((o) => o.ref) });
+      // descuento por invitar a una amiga: se gasta en este encargo
+      const cr = this.credit(body.ehash, body.phash);
+      if (cr) this.sql.exec('UPDATE referrals SET used_ref = ? WHERE from_ref = ?', body.ref, cr.from_ref);
+      // si la ha invitado una clienta (y es su primera compra), esa clienta gana el descuento
+      let referred = false;
+      const inv = body.invita;
+      const self = (inv && ((inv.ehash && inv.ehash === body.ehash) || (inv.phash && inv.phash === body.phash)));
+      if (st.first && inv && !self && this.previous(inv.ehash, inv.phash).length) {
+        this.sql.exec('INSERT OR IGNORE INTO referrals (from_ref, ehash, phash, used_ref) VALUES (?, ?, ?, NULL)', body.ref, inv.ehash, inv.phash);
+        referred = true;
+      }
+      return json({ ...st, referral: !!cr, referred, previous: prev.map((o) => o.ref) });
     }
     if (url.pathname === '/visita') {
       this.sql.exec('INSERT INTO visits (id, n) VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1', body.id);
@@ -113,7 +144,15 @@ async function api(request, env, path) {
     const ref = String(body.ref || '');
     const total = Number(body.total);
     if (!/^DH-\d{8}-[A-Z0-9]{4}$/.test(ref) || !Number.isFinite(total) || total < 0 || total > 100000) return json({ error: 'pedido' }, 400);
-    return json(await (await call('/pedido', { ...ids, ref, total })).json());
+    // quien la invita: email o teléfono
+    let invita = null;
+    const raw = String(body.invita || '').trim();
+    if (raw) {
+      const ie = normEmail(raw), ip = normPhone(raw);
+      if (isEmail(ie)) invita = { ehash: await hash('e:' + ie), phash: '' };
+      else if (ip) invita = { ehash: '', phash: await hash('t:' + ip) };
+    }
+    return json(await (await call('/pedido', { ...ids, ref, total, invita })).json());
   }
   return json({ error: 'not found' }, 404);
 }
