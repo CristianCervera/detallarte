@@ -1,9 +1,20 @@
-// Configuración para desplegar la web estática en Cloudflare Workers (Static Assets).
+// Configuración para desplegar en Cloudflare Workers.
 // El "name" debe coincidir con el nombre del Worker creado en el panel de Cloudflare.
+// - public/        → la web (archivos estáticos)
+// - src/worker.js  → pequeña API (/api/*): Club automático y artículo más visitado.
+//   Los datos se guardan en un Durable Object con SQLite que Cloudflare crea
+//   solo al publicar (incluido en el plan gratuito).
 {
   "name": "detallarte",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "STORE", "class_name": "Store" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }]
 }

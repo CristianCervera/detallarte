@@ -859,3 +859,92 @@ input.initials { text-transform: uppercase; letter-spacing: .5em; font-size: 1.5
   .banner-colls a { padding: 0 16px; font-size: .74rem; letter-spacing: .1em; }
 }
 .nav-item { flex-shrink: 0; }
+
+/* ============================================================
+   Retoques: banner con seda en movimiento, colecciones en arcos,
+   el más visitado y collage del taller
+   ============================================================ */
+.aura { position: relative; display: grid; place-items: center; min-height: clamp(460px, 74vh, 720px); overflow: hidden; text-align: center; background: #f6ece5; }
+.aura-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.silk { transform-box: fill-box; transform-origin: center; will-change: transform; }
+.silk.s1 { animation: silk-a 22s ease-in-out infinite alternate; }
+.silk.s2 { animation: silk-b 16s ease-in-out infinite alternate; }
+.silk.s3 { animation: silk-a 28s ease-in-out infinite alternate-reverse; }
+.silk.s4 { animation: silk-b 19s ease-in-out infinite alternate-reverse; }
+.silk.s5 { animation: silk-a 25s ease-in-out infinite alternate; }
+@keyframes silk-a { 0% { transform: translate3d(0, 0, 0) scale(1, 1); } 50% { transform: translate3d(-3%, 2.5%, 0) scale(1.04, 1.12); } 100% { transform: translate3d(2%, -1.5%, 0) scale(1.02, .94); } }
+@keyframes silk-b { 0% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(2.5%, 3%, 0) rotate(1.5deg); } 100% { transform: translate3d(-2%, -2%, 0) rotate(-1deg); } }
+.aura-gold { fill: none; stroke: #c4a06a; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.aura-branch path { vector-effect: non-scaling-stroke; }
+.aura-branch { transform-box: fill-box; transform-origin: 0% 100%; animation: sway 9s ease-in-out infinite alternate; }
+.aura-branch.b2 { animation-duration: 11s; animation-delay: -3s; }
+.aura-branch.b3 { animation-duration: 13s; animation-delay: -6s; }
+@keyframes sway { from { rotate: -2.5deg; } to { rotate: 3deg; } }
+.aura-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 48px 20px; }
+.aura-kicker { margin: 0; font-size: .78rem; letter-spacing: .32em; text-transform: uppercase; color: #8a6a45; }
+.aura-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 10vw, 7.4rem); letter-spacing: .12em; line-height: 1; text-transform: uppercase; color: #b08a55;
+  background: linear-gradient(100deg, #a77f47 0%, #d6b682 35%, #9c7440 60%, #cfae78 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 9s ease-in-out infinite alternate; }
+@keyframes shimmer { to { background-position: 100% 0; } }
+.aura-sub { margin: 0 0 8px; max-width: 46ch; font-family: var(--display); font-size: clamp(1rem, 1.6vw, 1.25rem); color: #4a362a; }
+.aura .btn { background: #fffaf5; border-color: #d9c2a5; color: #3a2619; box-shadow: var(--shadow-sm); }
+@media (hover: hover) { .aura .btn:hover { background: var(--tan); border-color: var(--tan); } }
+@media (prefers-color-scheme: dark) { .aura-sub { color: #4a362a; } .aura-kicker { color: #7a5a38; } }
+
+.arches-sec { padding: clamp(36px, 5vw, 64px) 0 clamp(20px, 3vw, 36px); background: var(--panel); text-align: center; overflow: hidden; }
+.arches-title { margin: 0 0 28px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+.arches { display: flex; justify-content: center; align-items: flex-end; gap: clamp(12px, 2.4vw, 32px); padding: 0 var(--gutter) 10px; }
+.arch-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: clamp(150px, 15vw, 200px); color: inherit; text-decoration: none; flex-shrink: 0; }
+.arch-card:nth-child(3) { width: clamp(170px, 18vw, 240px); }
+.arch-img { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 999px 999px 18px 18px; overflow: hidden; background: #fff; border: 6px solid #fff; outline: 1px solid var(--line-strong); outline-offset: 4px; box-shadow: var(--shadow-sm); transition: transform .35s; }
+.arch-img > .photo, .arch-img > svg { width: 100%; height: 100%; object-fit: cover; }
+.arch-name { font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; }
+.arch-card:active .arch-img { transform: scale(.97); }
+@media (hover: hover) { .arch-card:hover .arch-img { transform: translateY(-6px); } }
+
+.feature { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(24px, 4vw, 64px); align-items: center; padding: clamp(36px, 5vw, 72px) 0 clamp(24px, 3vw, 40px); }
+.feature .intro-box { text-align: center; }
+.feature .intro-box h2 { margin: 0 0 .5em; }
+.feature .intro-box h2 .script { display: block; margin-top: .1em; font-size: clamp(2.2rem, 4vw, 3.4rem); color: var(--accent); line-height: 1; }
+.top-wrap { position: relative; justify-self: center; width: min(360px, 100%); }
+.top-card { position: relative; display: block; color: inherit; text-decoration: none; }
+.top-arch { display: block; aspect-ratio: 4 / 5; border-radius: 999px 999px 0 0; overflow: hidden; background: var(--soft); box-shadow: var(--shadow); }
+.top-arch > svg, .top-arch > .photo { width: 100%; height: 100%; object-fit: cover; }
+.top-ring { position: absolute; top: -48px; right: -52px; width: 150px; height: 150px; fill: var(--accent); color: var(--blush); font-family: var(--sans); font-size: 12px; letter-spacing: .1em; animation: spin 22s linear infinite; }
+.top-ring g { animation: none; }
+.top-txt { position: absolute; left: -22px; bottom: 26px; display: flex; flex-direction: column; gap: 2px; max-width: 78%; padding: 14px 18px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .92); color: #1c1917; box-shadow: var(--shadow); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.top-txt small { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #8a4f3d; }
+.top-txt strong { font-family: var(--display); font-weight: 400; font-size: 1.05rem; line-height: 1.25; }
+.top-card:active .top-arch { transform: scale(.98); }
+
+.collage { position: relative; aspect-ratio: 1 / 1.08; }
+.collage::before { inset: 14% 4% 6% 10%; border-radius: 6px; }
+.collage img { position: absolute; width: 50%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border: 7px solid #fff; border-radius: 4px; box-shadow: 0 18px 34px -18px rgba(60, 40, 25, .55); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.collage .c1 { left: 0; top: 8%; transform: rotate(-5deg); z-index: 1; }
+.collage .c2 { right: 0; top: 0; transform: rotate(4deg); z-index: 2; }
+.collage .c3 { left: 27%; bottom: 0; width: 46%; transform: rotate(-1deg); z-index: 3; }
+.collage-note { position: absolute; z-index: 4; right: 2%; bottom: 6%; font-size: clamp(1.8rem, 3vw, 2.4rem); color: var(--accent); transform: rotate(-6deg); }
+@media (hover: hover) {
+  .collage:hover .c1 { transform: rotate(-7deg) translate(-8px, -4px); }
+  .collage:hover .c2 { transform: rotate(6deg) translate(8px, -6px); }
+  .collage:hover .c3 { transform: rotate(0deg) translateY(-8px); }
+}
+.perk-auto { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px !important; font-size: .86rem !important; color: var(--muted) !important; text-align: left; }
+.perk-auto .ico { flex-shrink: 0; margin-top: 2px; color: var(--sage-ink); }
+/* La foto del artículo en la ficha: entera, sin recortar */
+.preview-stage > svg { width: 100%; height: auto; max-height: 72vh; display: block; }
+
+@media (max-width: 860px) {
+  .arches { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 14px; }
+  .arches::-webkit-scrollbar { display: none; }
+  .arch-card, .arch-card:nth-child(3) { width: 42vw; max-width: 200px; scroll-snap-align: center; }
+  .feature { grid-template-columns: 1fr; }
+  .top-wrap { width: min(300px, 78%); margin-top: 30px; }
+  .top-ring { width: 118px; height: 118px; top: -40px; right: -40px; }
+  .top-txt { left: -12px; }
+  .collage { width: calc(100% - 8px); }
+}
+@media (max-width: 1020px) { .preview-stage > svg { max-height: min(32vh, 280px); } }
+@media (max-width: 560px) {
+  .aura-title { font-size: clamp(2.3rem, 12.5vw, 3.4rem); letter-spacing: .06em; }
+  .aura-kicker { letter-spacing: .2em; font-size: .72rem; }
+}

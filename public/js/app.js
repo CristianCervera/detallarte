@@ -118,17 +118,15 @@
     } catch (e) { return []; }
   }
 
-  /* Ventajas: Club Detallarte y descuento de primera compra (se recuerdan en este navegador) */
-  const PERKS_KEY = 'detallarte-ventajas';
-  const perks = (() => {
-    let v = {};
-    try { v = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}') || {}; } catch (e) { /* sin almacenamiento */ }
-    return {
-      club: !!v.club, first: !!v.first,
-      set(k, val) { this[k] = !!val; try { localStorage.setItem(PERKS_KEY, JSON.stringify({ club: this.club, first: this.first })); } catch (e) { /* sin almacenamiento */ } },
-    };
-  })();
-  const packPct = () => (perks.club ? CFG.pack.clubPercent || CFG.pack.discountPercent : CFG.pack.discountPercent);
+  /* Ventajas de la clienta: las calcula el servidor con sus encargos anteriores
+   * (por email o teléfono). null = aún no se sabe (se usa el pack normal). */
+  let customer = null;   // { first, club, previous: [refs] }
+  async function apiPost(path, data) {
+    const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error('api ' + r.status);
+    return r.json();
+  }
+  const packPct = () => (customer && customer.club ? CFG.pack.clubPercent || CFG.pack.discountPercent : CFG.pack.discountPercent);
   const firstPct = () => (CFG.firstOrder && CFG.firstOrder.discountPercent) || 0;
 
   /* ===================== PRECIOS ===================== */
@@ -166,7 +164,7 @@
       }
     }
     discount = Math.round(discount * 100) / 100;
-    const firstDiscount = perks.first && units.length ? Math.round((subtotal - discount) * firstPct()) / 100 : 0;
+    const firstDiscount = customer && customer.first && units.length ? Math.round((subtotal - discount) * firstPct()) / 100 : 0;
     return { units: units.length, subtotal, discount, firstDiscount, total: subtotal - discount - firstDiscount, discountedUid, note, pct: packPct() };
   }
 
@@ -224,7 +222,8 @@
   }
   /** Foto real del producto para esa tela o foto de estudio provisional. */
   function productImage(p, cfg, opts = {}) {
-    const photo = (p.photos && p.photos[cfg.fabrics[0]]) || (opts.real !== false && p.photo);
+    if (Art.hasArt(p)) return Art.photo(p, opts.original ? {} : cfg, { label: p.name });
+    const photo = p.photos && p.photos[cfg.fabrics[0]];
     if (photo && !(cfg.embroidery && cfg.embroidery.text) && !(cfg.charms && cfg.charms.length)) {
       return `<img class="photo" src="${esc(photo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`;
     }
@@ -234,7 +233,7 @@
   function productCard(p, i = 0) {
     const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
     return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
-      <div class="p-media">${productImage(p, { fabrics: fab })}<span class="p-badges">${p.isNew ? '<span class="p-badge p-new">NEW</span>' : ''}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t(p.embroidery === 'custom' ? 'Bordado personalizado' : 'Bordable')}</span>` : ''}</span><span class="p-quick">${t('Personalizar')}</span></div>
+      <div class="p-media">${productImage(p, { fabrics: fab }, { original: true })}<span class="p-badges">${p.isNew ? '<span class="p-badge p-new">NEW</span>' : ''}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t(p.embroidery === 'custom' ? 'Bordado personalizado' : 'Bordable')}</span>` : ''}</span><span class="p-quick">${t('Personalizar')}</span></div>
       <h3>${esc(p.name)}</h3>
       <p class="p-price">${money(p.price)}</p>
     </a>`;
@@ -266,35 +265,82 @@
   const leafShadow = `<svg class="leaf-shadow" viewBox="0 0 300 300" aria-hidden="true"><defs><filter id="lf-blur"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#lf-blur)" fill="#3b2a1d"><path d="M300 20C230 60 180 110 120 200" stroke="#3b2a1d" stroke-width="5" fill="none"/>${[[262, 44, -30], [232, 66, 20], [205, 92, -40], [180, 120, 15], [158, 148, -35], [140, 176, 25], [250, 82, 60], [196, 70, -70], [214, 128, 70], [168, 100, -80]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="8" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g></svg>`;
 
   /* ===================== INICIO ===================== */
+  /* Artículo más visitado (lo cuenta el servidor; si no responde, el de config) */
+  let topProductId = null;
+  function topCard(p) {
+    const ring = `<svg class="top-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="top-ring-path" d="M100 100m-80 0a80 80 0 1 1 160 0a80 80 0 1 1 -160 0"/></defs><text><textPath href="#top-ring-path" textLength="498">${esc(t('ARTÍCULO MÁS VISITADO · ARTÍCULO MÁS VISITADO ·'))}</textPath></text><g transform="translate(100 100)">${ICONS.heart ? `<path d="M0 9C-13 0 -11 -12 0 -5C11 -12 13 0 0 9Z" fill="currentColor" opacity=".9"/>` : ''}</g></svg>`;
+    return `<a class="top-card" href="#/producto/${p.id}">
+      <span class="top-arch">${productImage(p, { fabrics: [defaultFabric(0)] }, { original: true })}</span>
+      ${ring}
+      <span class="top-txt"><small>${t('El más visitado')}</small><strong>${esc(p.name)}</strong><span class="trend-go">${money(p.price)} · ${t('Personalizar')} ${arrow()}</span></span>
+    </a>`;
+  }
+  async function loadTopProduct(root) {
+    try {
+      const r = await fetch('api/top', { headers: { accept: 'application/json' } });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && j.id && product(j.id) && j.id !== topProductId) {
+        topProductId = j.id;
+        const box = $('#top-card', root);
+        if (box) box.innerHTML = topCard(product(j.id));
+      }
+    } catch (e) { /* sin servidor: se queda el de config */ }
+  }
+  /* Fondo del banner: seda que se mueve despacio y ramas doradas que se mecen */
+  function auraBackground() {
+    const leaf = (x, y, r, l = 26) => `<path d="M${x} ${y}q${l * .35} ${-l * .55} ${l} ${-l * .1}q${-l * .45} ${l * .45} ${-l} ${l * .1}z" transform="rotate(${r} ${x} ${y})"/>`;
+    const branch = (cls, tr) => `<g class="aura-branch ${cls}" transform="${tr}"><path d="M0 0C40 -60 70 -140 150 -230" fill="none"/>${[[18, -30, -60], [34, -58, 10], [52, -86, -70], [72, -112, 0], [92, -140, -80], [112, -168, -10], [132, -196, -90]].map(([x, y, r], i) => leaf(x, y, r, 28 - i * 1.5)).join('')}</g>`;
+    return `<svg class="aura-bg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="silk-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf6f1"/><stop offset=".5" stop-color="#f3e6dd"/><stop offset="1" stop-color="#ead6cb"/></linearGradient>
+        <linearGradient id="silk-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="silk-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9cfc4" stop-opacity=".0"/><stop offset="1" stop-color="#d9b8a8" stop-opacity=".55"/></linearGradient>
+        <filter id="silk-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+        <filter id="silk-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+      </defs>
+      <rect width="1440" height="820" fill="url(#silk-a)"/>
+      <g class="silk s1" filter="url(#silk-blur)"><path d="M-200 520C120 380 360 640 700 470S1260 300 1660 430V1000H-200Z" fill="url(#silk-c)"/></g>
+      <g class="silk s2" filter="url(#silk-soft)"><path d="M-200 300C160 170 420 420 760 280S1300 120 1660 230" fill="none" stroke="url(#silk-b)" stroke-width="70" stroke-linecap="round"/></g>
+      <g class="silk s3" filter="url(#silk-blur)"><path d="M-200 700C200 560 520 760 860 610S1320 520 1660 640V1000H-200Z" fill="#e2c3b5" opacity=".45"/></g>
+      <g class="silk s4" filter="url(#silk-soft)"><path d="M-200 590C180 470 470 650 820 520S1330 400 1660 500" fill="none" stroke="url(#silk-b)" stroke-width="44" stroke-linecap="round" opacity=".8"/></g>
+      <g class="silk s5" filter="url(#silk-blur)"><path d="M-200 120C220 40 520 220 900 110S1380 20 1660 90V-100H-200Z" fill="#fff" opacity=".55"/></g>
+      <g class="aura-gold">${branch('b1', 'translate(1200 640) scale(1.15)')}${branch('b2', 'translate(250 820) scale(-1 1) rotate(10)')}${branch('b3', 'translate(1380 260) scale(.7) rotate(-150)')}</g>
+    </svg>`;
+  }
   function viewHome() {
-    const bannerSrc = CFG.photos && CFG.photos.banner;
-    const welcome = sitePhoto('welcome', Art.scene([{ product: product('nombre-bebe'), cfg: { fabrics: ['lino-natural'], embroidery: { text: 'Detallarte', font: 'script', thread: 'rosa' } }, x: 300, y: 330, w: 480 }], { studio: true, tone: 'sand', w: 600, h: 640, label: t('El taller') }), t('El taller de Detallarte'));
     const sparkle = (cls) => `<svg class="spark ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.8 6.6 4.4 10.4 12 12-7.6 1.6-11.2 5.4-12 12-.8-6.6-4.4-10.4-12-12C7.6 10.4 11.2 6.6 12 0Z"/></svg>`;
-    const cats = DATA.collections.map((c) => `<a class="cat reveal" href="#/coleccion/${c.id}"><span class="cat-img">${collImg(c.id)}</span><span class="cat-name">${esc(c.name)}</span></a>`).join('');
+    const arches = DATA.collections.map((c) => `<a class="arch-card reveal" href="#/coleccion/${c.id}"><span class="arch-img">${collImg(c.id)}</span><span class="arch-name">${esc(c.name)}</span></a>`).join('');
+    const top = product(topProductId) || product(CFG.mostVisited) || DATA.products[0];
     const fabrics = DATA.fabrics.map((f) => `<li class="fabric status-${f.status} reveal"><span class="fabric-sw">${Art.fabricCard(f.id)}</span><span class="fabric-name">${esc(f.name)}</span><span class="fabric-st">${statusLabel(f.status)}</span></li>`).join('');
 
     const html = `
-    <section class="banner${bannerSrc ? ' has-photo' : ''}" aria-label="${t('Colecciones')}">
-      ${bannerSrc ? `<img class="banner-bg" src="${esc(bannerSrc)}" alt="" fetchpriority="high" decoding="async">` : ''}
-      <div class="banner-inner">
-        <picture class="banner-logo">
-          <source srcset="assets/logo-detallarte-claro.png" media="(prefers-color-scheme: dark)">
-          <img src="assets/logo-detallarte.png" alt="Detallarte Handmade" width="668" height="600">
-        </picture>
-        <nav class="banner-colls" aria-label="${t('Colecciones')}">${DATA.collections.map((c) => `<a href="#/coleccion/${c.id}">${esc(c.name)}</a>`).join('')}</nav>
+    <section class="aura" aria-labelledby="aura-title">
+      ${auraBackground()}
+      <div class="aura-copy">
+        <p class="aura-kicker">${t('Diseño propio · Hecho a mano')}</p>
+        <h1 id="aura-title" class="aura-title">Detallarte</h1>
+        <p class="aura-sub">${t('Complementos, accesorios y detalles personalizados para mujeres, mamás, bebés y ocasiones especiales.')}</p>
+        <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
       </div>
     </section>
 
-    <section class="container intro">
+    <section class="arches-sec" id="colecciones" aria-labelledby="arches-title">
+      <h2 id="arches-title" class="arches-title">${t('Nuestras colecciones')}</h2>
+      <div class="arches">${arches}</div>
+    </section>
+
+    <section class="container feature">
       <div class="intro-box reveal">
         <p class="label">${t('Diseño propio · Hecho para ti')}</p>
-        <h1><span class="h1-caps">${t('Más que un detalle')}</span> <span class="script">${t('una forma de crear')}</span></h1>
+        <h2><span class="h1-caps">${t('Más que un detalle')}</span> <span class="script">${t('una forma de crear')}</span></h2>
         <p class="lead">${t('En Detallarte diseñamos piezas con identidad propia, cuidando cada elección y cada acabado. Personaliza, combina y participa en el proceso para crear algo único, hecho a tu gusto y con nuestra esencia.')}</p>
         <div class="hero-actions">
           <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
           <a class="btn btn-ghost" href="#/?s=como-funciona">${t('Personaliza el tuyo')}</a>
         </div>
       </div>
+      <div class="top-wrap reveal" id="top-card">${topCard(top)}</div>
     </section>
 
     <section class="band" aria-labelledby="band-title">
@@ -307,7 +353,12 @@
     </section>
 
     <section class="container welcome" id="taller">
-      <div class="welcome-media reveal">${welcome}</div>
+      <div class="welcome-media collage reveal" aria-label="${t('Fotos del taller: telas y piezas hechas a mano')}" role="img">
+        <img class="c1" src="assets/img/taller/telas-1.jpg" alt="" loading="lazy" decoding="async">
+        <img class="c2" src="assets/img/taller/telas-2.jpg" alt="" loading="lazy" decoding="async">
+        <img class="c3" src="assets/img/taller/telas-3.jpg" alt="" loading="lazy" decoding="async">
+        <span class="script collage-note">${t('Desde el taller')}</span>
+      </div>
       <div class="welcome-box reveal">
         <p class="script welcome-hi">${t('Bienvenida')}</p>
         <h2>${t('Nuestra esencia')}</h2>
@@ -322,17 +373,12 @@
 
     <section class="container section-sm" id="club">
       <ul class="perks-grid">
-        <li class="perk reveal"><span class="perk-big">${firstPct()}%</span><h3>${t('Primera compra')}</h3><p>${t('Te damos la bienvenida con un {pct} % de descuento en tu primer encargo.', { pct: firstPct() })}</p></li>
-        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3><p>${t('Entras en el club al hacer una compra de al menos {min}. Desde entonces tus packs tienen un {pct} % de descuento en vez del {base} %.', { min: money(CFG.club.minPurchase), pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
+        <li class="perk reveal"><span class="perk-big">${firstPct()}%</span><h3>${t('Primera compra')}</h3><p>${t('Te damos la bienvenida con un {pct} % de descuento en tu primer encargo, sea del importe que sea.', { pct: firstPct() })}</p></li>
+        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3><p>${t('Si tu primera compra es de al menos {min}, entras en el club: desde tu siguiente encargo tus packs tienen un {pct} % de descuento en vez del {base} %.', { min: money(CFG.club.minPurchase), pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</p>
           <p class="perk-extra">${icon('heart')} ${t('Invita a una amiga y te regalamos un {pct} % extra en tu siguiente compra.', { pct: CFG.club.referralPercent })}</p>
-          ${perks.club ? `<p class="perk-ok">${icon('sparkle')} ${t('Ya eres del Club')}</p>` : `<button type="button" class="btn btn-sm" id="join-club">${t('Quiero ser del Club')}</button>`}</li>
+          <p class="perk-auto">${icon('check')} ${t('Se aplica solo: te reconocemos por tu email o teléfono al hacer el encargo.')}</p></li>
         <li class="perk reveal"><span class="perk-big">${CFG.pack.discountPercent}%</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina 2 o más piezas de cualquier colección y te descontamos un {pct} % del total del encargo.', { pct: CFG.pack.discountPercent })}</p></li>
       </ul>
-    </section>
-
-    <section class="container section-sm" id="colecciones">
-      ${panelHead('Colecciones')}
-      <div class="cats">${cats}</div>
     </section>
 
     <section class="container section-sm" id="como-funciona">
@@ -387,8 +433,7 @@
       html,
       mount(root) {
         loadInstagram($('#ig-grid', root));
-        const join = $('#join-club', root);
-        if (join) join.addEventListener('click', openClubModal);
+        loadTopProduct(root);
         $('#contact-form', root).addEventListener('submit', onContactSubmit);
         nextOnEnter($('#contact-form', root));
       },
@@ -452,6 +497,9 @@
       ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', threads: [], ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '' }
       : { fabrics: p.fabrics === 2 ? [defaultFabric(0), defaultFabric(5)] : [defaultFabric(0)], embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '' };
     if (p.fixedFabric) st.fabrics = [FIXED_FABRIC];
+    const usesPhoto = Art.hasArt(p);
+    /* Con foto: se ve la pieza tal cual hasta que se elige una tela */
+    st.picked = !!editing || !!p.fixedFabric || !usesPhoto;
     if (p.embroidery === 'custom' && !st.emb.threads.length) st.emb.threads = [st.emb.thread || 'rosa'];
     const isCustom = p.embroidery === 'custom';
     const hasCharms = p.charms !== false;
@@ -459,7 +507,7 @@
     const num = () => String(++secN).padStart(2, '0');
 
     const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${slot ? t('Segunda tela') : t('Tela')}">
-      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
+      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.picked && st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
     </div><p class="sw-name" data-sw-name="${slot}"></p>`;
 
     const isName = p.embroidery === 'name';
@@ -468,7 +516,6 @@
       ? (CFG.embroidery.namePriceIncluded ? t('El bordado del nombre está incluido en el precio.') : `+${money(CFG.embroidery.pricePerInitial)}`)
       : t('Bordado a mano · +{price} por inicial (máx. {max}).', { price: money(CFG.embroidery.pricePerInitial), max: CFG.embroidery.maxInitials });
     const avail = DATA.fabrics.filter((f) => f.status !== 'agotada').length;
-    const photos = [p.photo].concat(p.gallery || []).filter(Boolean);
 
     const related = DATA.products.filter((x) => x.line === p.line && x.id !== p.id).concat(DATA.products.filter((x) => x.collection !== p.collection && x.price < 40).slice(0, 3)).slice(0, 4);
 
@@ -490,7 +537,6 @@
           <h1>${esc(p.name)}</h1>
           <p class="pp-price"><span id="unit-price"></span> <small id="price-breakdown"></small></p>
           <p class="pp-desc">${esc(p.description)}</p>
-          ${photos.length ? `<div class="pp-photos"><p class="label">${t('Fotos reales')}</p><div class="pp-thumbs">${photos.map((src, i) => `<button type="button" class="pp-thumb" data-photo="${i}" aria-label="${t('Ver foto real {n} de {total}', { n: i + 1, total: photos.length })}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div><p class="hint">${t('Pieza hecha en el taller. La tuya se cose con la tela que elijas.')}</p></div>` : ''}
           ${p.embroidery ? '' : `<p class="pp-noemb">${t('Esta pieza no lleva bordado: el bordado está disponible en artículos seleccionados.')}</p>`}
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
@@ -573,14 +619,16 @@
 
     function refresh(root) {
       const item = current();
-      const emb = item.embroidery && isCustom ? { ...item.embroidery, text: item.embroidery.text.split(/\n+/)[0] } : item.embroidery;
+      const emb = item.embroidery && isCustom && !usesPhoto ? { ...item.embroidery, text: item.embroidery.text.split(/\n+/)[0] } : item.embroidery;
       const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)) };
-      $('#preview', root).innerHTML = Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
-      const fNames = p.fixedFabric ? t('Tela especial para bordado') : item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
+      $('#preview', root).innerHTML = usesPhoto
+        ? Art.photo(p, { ...cfg, fabrics: st.picked ? cfg.fabrics : [] }, { label: t('Vista previa: {name}', { name: p.name }), fit: 'xMidYMid meet' })
+        : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
+      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !st.picked ? t('Elige una tela y la verás en la pieza') : item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
       const tn = $('#thread-names', root);
       if (tn) tn.textContent = st.emb.threads.map((id) => byId(DATA.threadColors, id).name).join(' · ');
       $('#preview-caption', root).textContent = `${fNames}${item.embroidery ? ` · «${item.embroidery.text}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
-      $$('[data-sw-name]', root).forEach((el) => { const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
+      $$('[data-sw-name]', root).forEach((el) => { if (!st.picked) { el.textContent = t('Toca una tela para verla en la foto'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
       const u = unitPrice(item);
       $('#unit-price', root).textContent = money(u);
       $('#preview-price', root).textContent = money(u * st.qty);
@@ -599,10 +647,12 @@
       mount(root) {
         const form = $('#configurator', root);
         setupStickyPreview(root);
+        countVisit(p.id);
         form.addEventListener('click', (e) => {
           const sw = e.target.closest('.swatch');
           if (sw && !sw.disabled) {
             st.fabrics[+sw.dataset.slot] = sw.dataset.fabric;
+            if (!st.picked) { st.picked = true; $$('.swatch', form).forEach((b) => b.setAttribute('aria-checked', b.dataset.slot === sw.dataset.slot ? b === sw : b.dataset.fabric === st.fabrics[+b.dataset.slot])); }
             $$(`.swatch[data-slot="${sw.dataset.slot}"]`, form).forEach((b) => b.setAttribute('aria-checked', b === sw));
             refresh(root);
           }
@@ -640,9 +690,9 @@
         });
         $$('.charm-opt input', form).forEach((cb) => cb.addEventListener('change', () => { cb.checked ? st.charms.add(cb.value) : st.charms.delete(cb.value); refresh(root); }));
         $('#notes', form).addEventListener('input', (e) => (st.notes = e.target.value));
-        $$('.pp-thumb', root).forEach((b) => b.addEventListener('click', () => openPhotos(photos, +b.dataset.photo, p.name)));
         const buyNow = $('#buy-now', form);
         if (buyNow) buyNow.addEventListener('click', () => {
+          if (!st.picked) { toast(t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
           if (st.embOn && !st.emb.text.trim()) { toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.')); $('#emb-text', form).focus(); return; }
           pack.add(current());
           orderAfterRoute = true;
@@ -650,6 +700,7 @@
         });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
+          if (!st.picked) { toast(t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
           if (st.embOn && !st.emb.text.trim()) {
             toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : t('Escribe las iniciales o desactiva el bordado.'));
             $('#emb-text', form).focus();
@@ -666,6 +717,16 @@
         refresh(root);
       },
     };
+  }
+
+  /* Cuenta la visita a la ficha (para «el más visitado»). Una vez por artículo y sesión. */
+  function countVisit(id) {
+    try {
+      const k = 'detallarte-visto-' + id;
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+    } catch (e) { /* sin almacenamiento */ }
+    fetch('api/visita', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {});
   }
 
   /* Vista previa fija en móvil: tamaño ampliado/reducido y altura para los scroll-margin */
@@ -720,7 +781,7 @@
       const u = unitPrice(it);
       const d = tot.discountedUid === it.uid;
       return `<li class="pack-item" data-uid="${it.uid}">
-        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="${t('Editar')} ${esc(p.name)}">${Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 255, w: 370 }], { studio: true, tone: 'sand', w: 400, h: 500 })}</a>
+        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="${t('Editar')} ${esc(p.name)}">${Art.hasArt(p) ? Art.photo(p, { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }) : Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 255, w: 370 }], { studio: true, tone: 'sand', w: 400, h: 500 })}</a>
         <div class="pi-body">
           <p class="label">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
           <h3>${esc(p.name)}</h3>
@@ -754,15 +815,12 @@
               <div><dt>${t('Artículos')}</dt><dd>${tot.units}</dd></div>
               <div><dt>${t('Envío')}</dt><dd class="muted">${t('Se confirma por email')}</dd></div>
               <div><dt>Subtotal</dt><dd>${money(tot.subtotal)}</dd></div>
-              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${perks.club ? t('Descuento pack Club') : t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
+              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${customer && customer.club ? t('Descuento pack Club') : t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
               ${tot.firstDiscount ? `<div class="disc"><dt>${t('Primera compra')} <small>−${firstPct()} %</small></dt><dd>−${money(tot.firstDiscount)}</dd></div>` : ''}
               <div class="total"><dt>${t('Total estimado')}</dt><dd>${money(tot.total)}</dd></div>
             </dl>
-            <div class="perks">
-              <label class="switch"><input type="checkbox" id="perk-club" ${perks.club ? 'checked' : ''}><span></span> <span>${t('Soy del Club Detallarte')} <small>${t('{pct} % en packs en vez del {base} %', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</small></span></label>
-              <label class="switch"><input type="checkbox" id="perk-first" ${perks.first ? 'checked' : ''}><span></span> <span>${t('Es mi primera compra')} <small>${t('{pct} % de descuento de bienvenida', { pct: firstPct() })}</small></span></label>
-            </div>
-            <p class="hint">${t('Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas. Los descuentos de Club y primera compra se comprueban al confirmar tu encargo.')}</p>
+            <p class="perks-info">${icon('sparkle')}<span>${t('¿Primera compra? Tienes un {first} % de descuento. ¿Eres del Club? Tu pack tiene un {club} %. Se aplican solos al hacer el encargo: te reconocemos por tu email o teléfono.', { first: firstPct(), club: CFG.pack.clubPercent })}</span></p>
+            <p class="hint">${t('Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas.')}</p>
             <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">${t('¡Lo quiero!')} ${icon('heart')}</button>
             <button class="link link-danger" type="button" id="clear-btn">${t('Vaciar encargo')}</button>
           </aside>
@@ -796,7 +854,6 @@
           toast(t('Has vaciado tu encargo.'), { label: t('Deshacer'), fn: () => { pack.items = prev; pack.save(); router(); } });
         });
         $('#want-btn', root).addEventListener('click', openOrderModal);
-        [['#perk-club', 'club'], ['#perk-first', 'first']].forEach(([sel, k]) => $(sel, root).addEventListener('change', (e) => { perks.set(k, e.target.checked); router({ keepScroll: true }); }));
         if (orderAfterRoute) { orderAfterRoute = false; setTimeout(openOrderModal, 60); }
       },
     };
@@ -824,19 +881,35 @@
   }
 
   /* ===================== FORMULARIO DE PEDIDO ===================== */
-  function openOrderModal() {
+  let orderRef = null;
+  function orderSummaryHtml() {
     const tot = totals(pack.items);
+    const perk = customer == null ? '' : customer.first
+      ? `<span class="ord-perk">${icon('sparkle')} ${t('¡Es tu primera compra! Te aplicamos un {pct} % de bienvenida.', { pct: firstPct() })}</span>`
+      : customer.club ? `<span class="ord-perk">${icon('sparkle')} ${t('Eres del Club Detallarte: tu pack tiene un {pct} % de descuento.', { pct: CFG.pack.clubPercent })}</span>` : '';
+    return `${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}${perk}<strong>${t('Total estimado')}: ${money(tot.total)}${tot.discount + tot.firstDiscount ? ` <small>${t('(incluye −{amount} de descuento)', { amount: money(tot.discount + tot.firstDiscount) })}</small>` : ''}</strong>`;
+  }
+  /** Comprueba (sin guardar nada) si es su primera compra o si es del Club. */
+  async function checkCustomer(form) {
+    const email = $('#o-email', form).value.trim(), tel = $('#o-phone', form).value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && tel.replace(/\D/g, '').length < 9) return;
+    try { customer = await apiPost('api/cliente', { email, telefono: tel }); } catch (e) { customer = null; }
+    const box = $('#ord-sum'); if (box) box.innerHTML = orderSummaryHtml();
+  }
+  function openOrderModal() {
+    customer = null;
+    orderRef = orderReference();
     openModal(`
       <h2 id="modal-title">${t('¡Lo quiero!')} ${icon('heart')}</h2>
       <p class="muted">${t('Déjanos tus datos y te escribiremos para confirmar telas, plazos y envío.')} <strong>${t('No se realiza ningún pago ahora.')}</strong></p>
-      <div class="mini-summary">${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}<strong>${t('Total estimado')}: ${money(tot.total)}${tot.discount + tot.firstDiscount ? ` <small>${t('(incluye −{amount} de descuento)', { amount: money(tot.discount + tot.firstDiscount) })}</small>` : ''}</strong></div>
+      <div class="mini-summary" id="ord-sum" aria-live="polite">${orderSummaryHtml()}</div>
       <form id="order-form" class="form" novalidate>
         <div class="form-row">
           <div class="field"><label for="o-name">${t('Nombre y apellidos')} *</label><input id="o-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
           <div class="field"><label for="o-email">Email *</label><input id="o-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label for="o-phone">${t('Teléfono')}</label><input id="o-phone" name="telefono" type="tel" autocomplete="tel" enterkeyhint="next"></div>
+          <div class="field"><label for="o-phone">${t('Teléfono')} *</label><input id="o-phone" name="telefono" type="tel" required autocomplete="tel" enterkeyhint="next" inputmode="tel"></div>
           <div class="field"><label for="o-city">${t('Ciudad / Provincia')}</label><input id="o-city" name="ciudad" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next"></div>
         </div>
         <div class="form-row">
@@ -846,12 +919,13 @@
         </div>
         <div class="field"><label for="o-msg">${t('Comentarios')}</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="${t('Evento, regalo, dudas sobre telas…')}"></textarea></div>
         <div class="field"><label for="o-ref">${t('¿Te ha invitado una amiga? Escribe su nombre o email (opcional)')}</label><input id="o-ref" name="invita" autocomplete="off" enterkeyhint="done"></div>
-        ${perks.club || tot.total < CFG.club.minPurchase ? '' : `<label class="check"><input type="checkbox" name="club" value="Sí"> ${t('Quiero unirme al Club Detallarte ({pct} % en mis packs).', { pct: CFG.pack.clubPercent })}</label>`}
-        <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para gestionar este encargo.')} *</label>
+        <p class="hint">${t('Con tu email y teléfono reconocemos si es tu primera compra o si eres del Club, y te aplicamos el descuento solo.')}</p>
+        <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para gestionar este encargo y aplicar las ventajas del Club.')} *</label>
         <button class="btn btn-lg btn-block btn-love" type="submit">${icon('heart')} ${t('Enviar mi encargo')}</button>
         <p class="form-status" role="status" aria-live="polite"></p>
       </form>`);
     $('#order-form').addEventListener('submit', onOrderSubmit);
+    ['#o-email', '#o-phone'].forEach((sel) => $(sel).addEventListener('change', () => checkCustomer($('#order-form'))));
     nextOnEnter($('#order-form'));
     setTimeout(() => $('#o-name').focus(), 50);
   }
@@ -895,7 +969,9 @@
     if (c.ciudad) L.push(`Ciudad / Provincia: ${c.ciudad}`);
     if (c.fecha) L.push(`Fecha deseada: ${c.fecha}`);
     L.push(`Contacto preferido: ${c.contacto}`, `Idioma de la web: ${clientLang === 'en' ? 'Inglés (responder en inglés)' : 'Español'}`);
-    L.push(`Club Detallarte: ${perks.club ? 'dice ser socia (comprobar)' : c.club ? 'quiere unirse (encargo de ' + money(tot.total) + ')' : 'no'}`, `Primera compra: ${perks.first ? 'sí (comprobar)' : 'no indicada'}`);
+    const prev = customer && customer.previous && customer.previous.length ? ` (encargos anteriores: ${customer.previous.join(', ')})` : '';
+    if (customer == null || customer.unverified) L.push('Club / primera compra: no se ha podido comprobar automáticamente (revisar a mano).');
+    else L.push(`Primera compra: ${customer.first ? 'sí (−' + firstPct() + ' % de bienvenida)' : 'no' + prev}`, `Club Detallarte: ${customer.club ? 'sí, socia (pack al ' + CFG.pack.clubPercent + ' %)' : 'no'}`);
     if (c.invita) L.push(`Invitada por: ${c.invita} (a quien invita le corresponde un ${CFG.club.referralPercent} % extra en su siguiente compra)`);
     L.push('');
     L.push('PRODUCTOS', '-'.repeat(40));
@@ -911,7 +987,7 @@
     });
     L.push('-'.repeat(40));
     L.push(`Artículos: ${tot.units}`, `Subtotal: ${money(tot.subtotal)}`);
-    L.push(`Descuento pack${perks.club ? ' (Club)' : ''}: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : 'no aplica'}`);
+    L.push(`Descuento pack${customer && customer.club ? ' (Club)' : ''}: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : 'no aplica'}`);
     if (tot.firstDiscount) L.push(`Descuento primera compra: −${money(tot.firstDiscount)} (${firstPct()} %)`);
     L.push(`TOTAL ESTIMADO: ${money(tot.total)}`, '');
     if (c.comentarios) L.push('COMENTARIOS', c.comentarios, '');
@@ -924,22 +1000,30 @@
     const form = e.target;
     if (!validate(form)) return;
     const c = Object.fromEntries(new FormData(form).entries());
-    const ref = orderReference();
+    if (c.telefono.replace(/\D/g, '').length < 9) { const tel = $('#o-phone', form); tel.closest('.field').classList.add('invalid'); tel.setAttribute('aria-invalid', 'true'); tel.focus(); return; }
+    const ref = orderRef || (orderRef = orderReference());
     const clientLang = LANG;
+    const btn0 = $('button[type="submit"]', form);
+    btn0.disabled = true; btn0.textContent = t('Enviando…');
+    try {
+      if (customer == null) customer = await apiPost('api/cliente', { email: c.email, telefono: c.telefono });
+      const res0 = await apiPost('api/pedido', { ref, email: c.email, telefono: c.telefono, total: totals(pack.items).total });
+      customer = res0;
+    } catch (err) { customer = customer ? { ...customer, unverified: true } : null; }
     const { text, totals: tot, subject } = withLang('es', () => { const r = buildOrderText(ref, c, clientLang); return { ...r, subject: `Nuevo encargo ${ref} · ${c.nombre} · ${money(r.totals.total)}` }; });
     const btn = $('button[type="submit"]', form);
     const status = $('.form-status', form);
     btn.disabled = true; btn.textContent = t('Enviando…');
     const res = await sendEmail({
       subject,
-      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: perks.club ? 'Socia' : c.club ? 'Quiere unirse' : 'No', invitada_por: c.invita || '-', primera_compra: perks.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
+      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: customer == null ? 'Sin comprobar' : customer.club ? 'Socia' : 'No', invitada_por: c.invita || '-', primera_compra: customer == null ? 'Sin comprobar' : customer.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
       text,
       replyTo: c.email,
     });
     if (res.ok) {
       const summary = text;
       pack.clear();
-      if (perks.first) perks.set('first', false);
+      customer = null; orderRef = null;
       $('#modal-content').innerHTML = `<div class="success">
         <div class="success-ico">${icon('heart')}</div>
         <h2 id="modal-title">${t('¡Gracias, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2>
@@ -1003,9 +1087,9 @@
   /* ===================== INSTAGRAM ===================== */
   /* Publicaciones de muestra (productos del catálogo) mientras no haya feed real conectado */
   /* Sin feed conectado: fotos reales del taller (las de las fichas), enlazadas a su producto */
-  const demoPosts = ['bloom-bolso', 'calm-saco', 'cruz-grande', 'toalla-cloud', 'dream-bolso', 'nombre-bebe', 'mumsbag-weekend', 'saquito-arras']
-    .filter((pid) => product(pid) && product(pid).photo)
-    .map((pid) => ({ pid, demo: true, get img() { return product(pid).photo; }, get caption() { return `${product(pid).name}. ${product(pid).description}`; } }));
+  const IG_PHOTOS = { 'bloom-bolso': 'bloom-bolso', 'calm-saco': 'calm-saco', 'cruz-grande': 'cruz-grande', 'toalla-cloud': 'toalla-cloud', 'dream-bolso': 'dream-bolso', 'nombre-bebe': 'nombre-bebe', 'mumsbag-weekend': 'mumsbag-weekend', 'saquito-arras': 'saquito-arras' };
+  const demoPosts = Object.entries(IG_PHOTOS).filter(([pid]) => product(pid))
+    .map(([pid, file]) => ({ pid, demo: true, img: `assets/img/productos/${file}.jpg`, get caption() { return `${product(pid).name}. ${product(pid).description}`; } }));
   let igPosts = [];
   async function loadInstagram(grid) {
     if (!grid) return;
@@ -1090,7 +1174,7 @@
     const render = () => {
       const v = norm(q.value.trim());
       const list = v ? DATA.products.filter((p) => norm(`${p.name} ${p.short} ${lineOf(p).name} ${collection(p.collection).name} ${p._es ? p._es.name : ''}`).includes(v)) : DATA.products.slice(0, 6);
-      out.innerHTML = list.length ? list.slice(0, 12).map((p) => `<li><a href="#/producto/${p.id}" data-close><span class="sr-thumb">${Art.render(p, { fabrics: [defaultFabric(0)] })}</span><span><strong>${esc(p.name)}</strong><small>${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</small></span><em>${money(p.price)}</em></a></li>`).join('') : `<li class="muted">${t('No hay resultados. Prueba con otra palabra.')}</li>`;
+      out.innerHTML = list.length ? list.slice(0, 12).map((p) => `<li><a href="#/producto/${p.id}" data-close><span class="sr-thumb">${Art.hasArt(p) ? Art.photo(p, {}) : Art.render(p, { fabrics: [defaultFabric(0)] })}</span><span><strong>${esc(p.name)}</strong><small>${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</small></span><em>${money(p.price)}</em></a></li>`).join('') : `<li class="muted">${t('No hay resultados. Prueba con otra palabra.')}</li>`;
     };
     q.addEventListener('input', render);
     render();
@@ -1099,38 +1183,6 @@
 
   /* ===================== MODAL / TOAST / VARIOS ===================== */
   let lastFocus = null;
-  /* Alta en el Club Detallarte (llega por email a Detallarte) */
-  function openClubModal() {
-    openModal(`<h2 id="modal-title">Club Detallarte</h2>
-      <p class="muted">${t('Entras en el club al hacer una compra de al menos {min}. Desde entonces tus packs tienen un {pct} % de descuento en vez del {base} %.', { min: money(CFG.club.minPurchase), pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })} ${t('Invita a una amiga y te regalamos un {pct} % extra en tu siguiente compra.', { pct: CFG.club.referralPercent })}</p>
-      <form id="club-form" class="form" novalidate>
-        <div class="field"><label for="k-name">${t('Nombre')}</label><input id="k-name" name="nombre" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
-        <div class="field"><label for="k-email">Email</label><input id="k-email" name="email" type="email" required autocomplete="email" enterkeyhint="done"></div>
-        <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use estos datos para gestionar mi alta en el Club.')}</label>
-        <button class="btn btn-block" type="submit">${t('Quiero ser del Club')}</button>
-        <p class="form-status" role="status" aria-live="polite"></p>
-      </form>`);
-    const form = $('#club-form');
-    nextOnEnter(form);
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!validate(form)) return;
-      const c = Object.fromEntries(new FormData(form).entries());
-      const btn = $('button[type="submit"]', form);
-      btn.disabled = true; btn.textContent = t('Enviando…');
-      const text = withLang('es', () => `SOLICITUD DE ALTA EN EL CLUB DETALLARTE (requisito: una compra de al menos ${money(CFG.club.minPurchase)})\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}`);
-      const res = await sendEmail({ subject: `Alta Club Detallarte · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, idioma: LANG === 'en' ? 'Inglés' : 'Español', mensaje: text }, text, replyTo: c.email });
-      if (res.ok) {
-        $('#modal-content').innerHTML = `<div class="success"><div class="success-ico">${icon('sparkle')}</div><h2 id="modal-title">${t('¡Gracias, {name}!', { name: esc(c.nombre.split(' ')[0]) })}</h2><p>${t('Hemos recibido tu solicitud. Si ya has hecho una compra de al menos {min}, te confirmaremos tu alta en el Club por email.', { min: money(CFG.club.minPurchase) })}</p><a class="btn" href="#/" data-close>${t('Seguir mirando')}</a></div>`;
-        router({ keepScroll: true });
-      } else {
-        btn.disabled = false; btn.textContent = t('Quiero ser del Club');
-        $('.form-status', form).innerHTML = `${t('No se ha podido enviar. Inténtalo de nuevo o escríbenos a')} <a href="mailto:${esc(CFG.contact.email)}">${esc(CFG.contact.email)}</a>.`;
-      }
-    });
-    setTimeout(() => $('#k-name').focus(), 50);
-  }
-
   /* Visor de fotos reales del producto */
   function openPhotos(list, i, name) {
     const show = (k) => {

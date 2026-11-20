@@ -91,6 +91,7 @@
       <linearGradient id="sc-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8ee" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#4a2e1e" stop-opacity=".14"/></linearGradient>
       <radialGradient id="sc-vignette" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2418" stop-opacity=".16"/></radialGradient>
       <filter id="sc-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+      <pattern id="satin" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="5" height="5" fill="none"/><path d="M0 1h5" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/><path d="M0 3.6h5" stroke="#000" stroke-opacity=".18" stroke-width=".7"/></pattern>
       <filter id="thread" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx=".6" dy=".9" stdDeviation=".4" flood-color="#2b1a12" flood-opacity=".45"/></filter>`;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('id', 'detallarte-defs');
@@ -517,6 +518,65 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  /* ======================= FOTO DEL ARTÍCULO =======================
+   * La foto real se «viste» con la tela elegida: dentro de la máscara (-m.png)
+   * se pinta el estampado y se multiplica por el sombreado (-s.jpg) de la foto,
+   * que conserva luces, pliegues y costuras. El bordado se dibuja encima con
+   * aspecto de puntada a mano (relleno con hilos en diagonal, no de bordadora).
+   * product.art = { src, w, h, mask, mask2, fab, emb, embAll, lines, charm }
+   */
+  function hasArt(product) { return !!(product && product.art); }
+  function handEmbroidery(spot, text, font, thread) {
+    if (!text) return '';
+    const size0 = spot.size * (font.scale || 1);
+    const approx = text.length * size0 * (font.id === 'script' ? 0.42 : 0.62);
+    const size = approx > spot.maxW ? size0 * (spot.maxW / approx) : size0;
+    const darker = shade(thread.hex, -0.38), light = shade(thread.hex, 0.35);
+    const t = `x="${spot.x}" y="${(spot.y + size * 0.35).toFixed(1)}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="${font.id === 'round' ? 700 : 600}"`;
+    const safe = escapeXml(text);
+    const sw = Math.max(0.6, size / 34);
+    return `<g class="embroidery" transform="rotate(${spot.rot || 0} ${spot.x} ${spot.y})" filter="url(#thread)">
+      <text ${t} fill="${thread.hex}" stroke="${darker}" stroke-width="${(sw * 0.9).toFixed(2)}" stroke-linejoin="round">${safe}</text>
+      <text ${t} fill="url(#satin)" opacity=".55">${safe}</text>
+      <text ${t} fill="none" stroke="${light}" stroke-width="${(sw * 0.6).toFixed(2)}" stroke-dasharray="${(sw * 3).toFixed(1)} ${(sw * 2.2).toFixed(1)}" opacity=".7">${safe}</text></g>`;
+  }
+  function photo(product, cfg = {}, opts = {}) {
+    const a = product.art, data = window.DETALLARTE_DATA;
+    const id = `ph-${++uid}`;
+    const base = a.src.replace(/\.jpg$/, '');
+    let s = `<image href="${escapeXml(a.src)}" width="${a.w}" height="${a.h}"/>`;
+    const fab = cfg.fabrics || [];
+    const k = a.fab || (a.w / 400) * 0.8;
+    const layer = (maskSrc, f, n) => `<mask id="${id}${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="${a.w}" height="${a.h}"><image href="${escapeXml(maskSrc)}" width="${a.w}" height="${a.h}"/></mask>
+      <g mask="url(#${id}${n})"><g transform="scale(${k.toFixed(3)})"><rect width="${(a.w / k).toFixed(1)}" height="${(a.h / k).toFixed(1)}" fill="url(#fab-${f})"/></g></g>`;
+    if (a.mask && fab[0]) {
+      s += layer(`${base}-m.png`, fab[0], 'a');
+      if (a.mask2) s += layer(`${base}-m2.png`, fab[1] || fab[0], 'b');
+      s += `<image href="${escapeXml(base)}-s.jpg" width="${a.w}" height="${a.h}" style="mix-blend-mode:multiply"/>`;
+    }
+    const e = cfg.embroidery;
+    if (e && e.text) {
+      const font = data.embroideryFonts.find((x) => x.id === e.font) || data.embroideryFonts[0];
+      const threads = (e.threads && e.threads.length ? e.threads : [e.thread]).map((tid) => data.threadColors.find((x) => x.id === tid) || data.threadColors[0]);
+      if (a.lines) {
+        const lines = e.text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        a.lines.forEach((spot, i) => {
+          const txt = i === a.lines.length - 1 ? lines.slice(i).join(' · ') : lines[i];
+          if (txt) s += handEmbroidery(spot, txt, i === 0 ? font : (data.embroideryFonts.find((x) => x.id === 'serif') || font), threads[i % threads.length]);
+        });
+      } else {
+        (a.embAll || [a.emb]).forEach((spot, i) => { if (spot) s += handEmbroidery(spot, e.text, font, threads[i % threads.length]); });
+      }
+    }
+    if (cfg.charms && cfg.charms.length) {
+      const c = a.charm || { x: a.w * 0.72, y: a.h * 0.3 };
+      const sc = a.w / 400 * 1.1;
+      s += `<g transform="translate(${c.x} ${c.y}) scale(${sc.toFixed(3)}) translate(${-c.x} ${-c.y})">${renderCharms(c, cfg.charms, (e && e.text ? e.text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '')[0] : '') || 'D')}</g>`;
+    }
+    const fit = opts.fit || 'xMidYMid slice';
+    return `<svg viewBox="0 0 ${a.w} ${a.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(opts.label || product.name)}" preserveAspectRatio="${fit}" style="isolation:isolate">${s}</svg>`;
+  }
+
   /* ======================= API ======================= */
   /**
    * product: objeto del catálogo
@@ -684,5 +744,5 @@
     return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="${F(fabricId)}"/><rect width="120" height="90" fill="url(#shade-v)"/></svg>`;
   }
 
-  window.DetallarteArt = { injectDefs, render, renderBody, scene, stamp, swatch, fabricCard, escapeXml };
+  window.DetallarteArt = { injectDefs, render, renderBody, scene, stamp, swatch, fabricCard, escapeXml, photo, hasArt };
 })();

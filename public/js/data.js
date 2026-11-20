@@ -4,7 +4,9 @@
  * Aquí se definen telas, colecciones y productos.
  * Los precios son orientativos y pueden editarse libremente.
  *
- * Fotos reales: si añades fotos de un producto, indícalas en `photos`
+ * Foto del artículo: `art` (ver js/illustrations.js) usa la foto real y la viste
+ * con la tela y el bordado elegidos (máscara -m.png y sombreado -s.jpg).
+ * Fotos por tela (opcional): si añades fotos de un producto, indícalas en `photos`
  * con la clave de la tela, p. ej.:
  *   photos: { 'vichy-rosa': 'assets/img/productos/essential-vichy-rosa.jpg' }
  * Cuando exista foto para la tela elegida se mostrará la foto; si no,
@@ -140,7 +142,7 @@
       dims: [['Medidas', '22 × 15 × 8 cm'], ['Uso', 'Dentro de cualquier bolso o bolsa del carrito'], ['Cierre', 'Cremallera'], ['Interior', 'Acolchado']],
       shape: { type: 'pouch', w: 220, h: 150 },
       description: 'Neceser acolchado pensado para llevarlo dentro de cualquier bolso o de la bolsa del carrito, sin necesidad de cargar con otro bolso. Cabe justo lo imprescindible del día a día: cartera, llaves, móvil, crema, chupete y un par de pañales.',
-      photo: 'assets/img/productos/essential-neceser.jpg',
+      art: { src: 'assets/img/articulos/essential-neceser-carro.jpg', w: 764, h: 1000, mask: true },
       embroidery: false,
     },
     {
@@ -154,7 +156,7 @@
       dims: [['Medidas', '32 × 14 × 12 cm'], ['Para', 'Secadores tipo Dyson'], ['Interior', 'Acolchado protector'], ['Cierre', 'Cremallera'], ['Extra', 'Asa lateral']],
       shape: { type: 'pouch', w: 320, h: 130, handle: true },
       description: 'Funda alargada y acolchada pensada para secadores tipo Dyson. Lo protege de golpes en la maleta y lo guarda junto a sus boquillas. Con asa lateral para llevarla cómodamente.',
-      photo: 'assets/img/productos/hairgo-secador.jpg',
+      art: { src: 'assets/img/articulos/hairgo-dyson.jpg', w: 758, h: 1000, mask: true },
       embroidery: false,
     },
     {
@@ -182,7 +184,7 @@
       dims: [['Medidas', '25 × 17 × 15 cm'], ['Interior', 'Amplio y acolchado'], ['Cierre', 'Cremallera'], ['Extra', 'Asa de muñeca']],
       shape: { type: 'pouch', w: 250, h: 170, square: true, handle: true },
       description: 'Neceser amplio y acolchado para meter todo tipo de maquillaje, brochas y productos. Su forma de caja se mantiene de pie y se abre de par en par; con asa de mano para llevarlo colgado de la muñeca.',
-      photo: 'assets/img/productos/beauty-neceser.jpg',
+      art: { src: 'assets/img/articulos/beauty-cuadrado.jpg', w: 1000, h: 667, mask: true },
       embroidery: false,
     },
     {
@@ -196,7 +198,7 @@
       dims: [['Medidas', '50 × 30 × 25 cm'], ['Asas', 'Largas (al hombro)'], ['Bolsillos', '1 exterior'], ['Base', 'Reforzada']],
       shape: { type: 'bag', w: 300, h: 190, handles: 'long', pockets: 'exterior' },
       description: 'Bolsa amplia con bolsillo exterior y asas largas para llevarla al hombro. Perfecta para escapadas de fin de semana.',
-      photo: 'assets/img/productos/mumsbag-weekend.jpg',
+      art: { src: 'assets/img/articulos/mumsbag-weekend.jpg', w: 649, h: 726, mask: true },
       embroidery: false,
     },
     {
@@ -210,7 +212,7 @@
       dims: [['Medidas', '45 × 30 × 20 cm'], ['Forma', 'Rectangular'], ['Bolsillos', '2 exteriores, de lado a lado'], ['Cierre', 'Cremallera superior']],
       shape: { type: 'bag', w: 270, h: 180, handles: 'short', pockets: 'exterior' },
       description: 'Bolsa de diseño rectangular con dos bolsillos exteriores de lado a lado, para tenerlo todo a mano el gran día: ropita, pañales y documentos.',
-      photo: 'assets/img/productos/mumsbag-hospital.jpg',
+      art: { src: 'assets/img/articulos/mumsbag-hospital.jpg', w: 945, h: 1000, mask: true },
       embroidery: false,
     },
 
@@ -226,8 +228,8 @@
       dims: [['Tallas', 'XS a XL (a medida bajo consulta)'], ['Cierre', 'Lazos'], ['Acabado', 'Ribete a contraste']],
       shape: { type: 'vest' },
       charms: false,
-      photo: 'assets/img/productos/woman-chaleco.jpg',
       description: 'Chaleco acolchado cosido a mano, ribeteado y cerrado con lazos. Escríbenos y te contamos tallas y plazos.',
+      art: { src: 'assets/img/articulos/woman-chaleco.jpg', w: 667, h: 1000, mask: true },
       embroidery: false,
     },
     {
@@ -241,9 +243,8 @@
       dims: [['Ancho', 'Hasta 14 cm en el centro'], ['Cierre', 'Cintas para atar'], ['Interior', 'Entretela']],
       shape: { type: 'sash' },
       charms: false,
-      photo: 'assets/img/productos/woman-fajin.jpg',
-      gallery: ['assets/img/productos/woman-fajin-2.jpg'],
       description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido.',
+      art: { src: 'assets/img/articulos/woman-fajin.jpg', w: 800, h: 1000, mask: true },
       embroidery: false,
     },
     {
@@ -281,8 +282,8 @@
       dims: [['Medidas', '80 × 40 cm'], ['Cierre', 'Lazos'], ['Relleno', 'Guata 150 g'], ['Arneses', 'Aberturas de 5 puntos']],
       shape: { type: 'sleepbag' },
       description: 'Saco de capazo acolchado de diseño básico que se cierra con lazos. Calentito y adaptable a la mayoría de capazos.',
-      photo: 'assets/img/productos/calm-saco.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/calm-saco.jpg', w: 627, h: 627, mask: true },
       embroidery: false,
     },
     {
@@ -328,8 +329,8 @@
       price: 58,
       dims: [['Medidas', '40 × 30 × 12 cm'], ['Detalle', 'Volantes'], ['Enganche', 'Lazos'], ['Bolsillos', 'Solo interiores']],
       shape: { type: 'bag', w: 240, h: 180, handles: 'stroller', ruffle: true },
-      photo: 'assets/img/productos/bloom-bolso.jpg',
       isNew: true,
+      art: { src: 'assets/img/articulos/bloom-bolso.jpg', w: 806, h: 842, mask: true },
       embroidery: false,
     },
     {
@@ -341,7 +342,7 @@
       price: 32,
       dims: [['Medidas', '30 × 20 × 15 cm'], ['Para', 'Pañales, toallitas y cremas'], ['Cierre', 'Cremallera']],
       shape: { type: 'pouch', w: 280, h: 180 },
-      photo: 'assets/img/productos/dream-neceser.jpg',
+      art: { src: 'assets/img/articulos/dream-neceser.jpg', w: 757, h: 764, mask: true },
       embroidery: false,
     },
     {
@@ -365,7 +366,7 @@
       price: 65,
       dims: [['Medidas', '42 × 32 × 14 cm'], ['Bolsillos', 'Exteriores laterales con goma + interiores'], ['Enganches', 'Asas al manillar'], ['Cierre', 'Cremallera']],
       shape: { type: 'bag', w: 250, h: 185, handles: 'stroller', pockets: 'exterior' },
-      photo: 'assets/img/productos/dream-bolso.jpg',
+      art: { src: 'assets/img/articulos/dream-bolso.jpg', w: 396, h: 366, mask: true },
       embroidery: false,
     },
 
@@ -379,8 +380,8 @@
       price: 35,
       dims: [['Medidas', '80 × 80 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Capucha y bies']],
       shape: { type: 'towel', hood: true },
-      photo: 'assets/img/productos/toalla-cloud.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/toalla-cloud.jpg', w: 391, h: 858, mask: true, emb: { x: 168, y: 150, size: 34, maxW: 100, rot: 0 } },
       embroidery: 'initials',
     },
     {
@@ -416,8 +417,8 @@
       price: 12,
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', peanut: true },
-      photo: 'assets/img/productos/babita-bloom.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/babita-bloom.jpg', w: 727, h: 738, mask: true },
       embroidery: false,
     },
     {
@@ -429,8 +430,8 @@
       price: 12,
       dims: [['Medidas', '25 × 30 cm'], ['Cierre', 'Cuerdecita'], ['Telas', 'Una sola tela']],
       shape: { type: 'sack' },
-      photo: 'assets/img/productos/saquito-essential.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/saquito-essential.jpg', w: 767, h: 841, mask: true, emb: { x: 430, y: 525, size: 58, maxW: 280, rot: -3 } },
       embroidery: 'initials',
     },
     {
@@ -443,8 +444,8 @@
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Solapa con broches'], ['Telas', 'Dos combinadas']],
       shape: { type: 'envelope', twoTone: true },
       fabrics: 2,
-      photo: 'assets/img/productos/saquito-dream.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/saquito-dream.jpg', w: 773, h: 731, mask: true, mask2: true, emb: { x: 394, y: 470, size: 62, maxW: 300, rot: 0 } },
       embroidery: 'initials',
     },
     {
@@ -507,8 +508,8 @@
       price: 22,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Solapa interior'], ['Interior', 'Entretela']],
       shape: { type: 'book' },
-      photo: 'assets/img/productos/funda-essential.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/funda-essential.jpg', w: 1000, h: 993, mask: true },
       embroidery: false,
     },
     {
@@ -520,9 +521,8 @@
       price: 28,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Bolsillo exterior'], ['Cierre', 'Clip o lazo']],
       shape: { type: 'book', pocket: true, bow: true },
-      photo: 'assets/img/productos/funda-soul.jpg',
-      gallery: ['assets/img/productos/funda-soul-2.jpg'],
       charms: false,
+      art: { src: 'assets/img/articulos/funda-soul.jpg', w: 667, h: 1000, mask: true },
       embroidery: false,
     },
     {
@@ -546,8 +546,8 @@
       price: 24,
       dims: [['Medidas', '30 × 22 cm'], ['Relleno', 'Fibra hipoalergénica'], ['Colgador', 'Cinta de raso']],
       shape: { type: 'cross', large: true },
-      photo: 'assets/img/productos/cruz-grande.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/cruz-grande.jpg', w: 604, h: 830, mask: true, emb: { x: 322, y: 398, size: 46, maxW: 150, rot: -3 } },
       embroidery: 'initials',
     },
     {
@@ -559,8 +559,8 @@
       price: 8,
       dims: [['Medidas', '10 × 7 cm'], ['Relleno', 'Fibra'], ['Venta', 'Por unidad (indica la cantidad)']],
       shape: { type: 'cross' },
-      photo: 'assets/img/productos/cruz-bautizo.jpg',
       charms: false,
+      art: { src: 'assets/img/articulos/cruz-bautizo.jpg', w: 606, h: 737, mask: true, embAll: [{ x: 352, y: 92, size: 26, maxW: 80, rot: -5 }, { x: 117, y: 210, size: 26, maxW: 80, rot: 3 }, { x: 542, y: 245, size: 26, maxW: 72, rot: 5 }, { x: 285, y: 357, size: 26, maxW: 80, rot: 5 }, { x: 150, y: 578, size: 26, maxW: 80, rot: -8 }, { x: 452, y: 535, size: 26, maxW: 80, rot: 12 }] },
       embroidery: 'initials',
     },
     {
@@ -572,12 +572,12 @@
       price: 30,
       dims: [['Bastidor', 'Ø 20 cm (madera)'], ['Bordado', 'Nombres, fecha y frase, a mano'], ['Alianzas', 'Atadas con lazo']],
       shape: { type: 'hoop' },
-      photo: 'assets/img/productos/porta-anillos.jpg',
       charms: false,
       fixedFabric: true,
       embLabel: 'Nombres y fecha del enlace',
       embPlaceholder: 'Ej. Pablo & Judit · 06.12.2025 · «El amor nunca deja de ser»',
       embSample: 'Pablo & Judit',
+      art: { src: 'assets/img/articulos/porta-anillos.jpg', w: 1000, h: 961, lines: [{ x: 495, y: 340, size: 72, maxW: 560, rot: -2 }, { x: 505, y: 468, size: 30, maxW: 520, rot: -1 }, { x: 512, y: 555, size: 34, maxW: 300, rot: 0 }] },
       embroidery: 'custom',
     },
     {
@@ -589,12 +589,12 @@
       price: 22,
       dims: [['Medidas', '12 × 10 cm'], ['Cierre', 'Cordón de raso'], ['Bordado', 'A mano']],
       shape: { type: 'sack', small: true, coins: true },
-      photo: 'assets/img/productos/saquito-arras.jpg',
       charms: false,
       fixedFabric: true,
       embLabel: 'Texto del bordado',
       embPlaceholder: 'Ej. J & B',
       embSample: 'J & B',
+      art: { src: 'assets/img/articulos/saquito-arras.jpg', w: 750, h: 1000, lines: [{ x: 370, y: 515, size: 95, maxW: 230, rot: -8 }, { x: 372, y: 600, size: 24, maxW: 220, rot: -8 }] },
       embroidery: 'custom',
     },
     {
@@ -606,13 +606,12 @@
       price: 15,
       dims: [['Bastidor', 'Ø 15–20 cm (madera)'], ['Bordado', 'A mano, colores a elegir'], ['Tela', 'Especial para bordado']],
       shape: { type: 'hoop' },
-      photo: 'assets/img/productos/nombre-bebe.jpg',
-      gallery: ['assets/img/productos/nombre-bebe-2.jpg', 'assets/img/productos/nombre-bebe-3.jpg'],
       charms: false,
       fixedFabric: true,
       embLabel: 'Nombre y fecha',
       embPlaceholder: 'Ej. Claudia · 18 noviembre 2022',
       embSample: 'Claudia',
+      art: { src: 'assets/img/articulos/nombre-bebe.jpg', w: 1000, h: 750, lines: [{ x: 515, y: 215, size: 105, maxW: 470, rot: -8 }, { x: 455, y: 298, size: 24, maxW: 260, rot: -4 }] },
       embroidery: 'custom',
     },
   ];

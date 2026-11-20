@@ -51,12 +51,9 @@ window.DETALLARTE_CONFIG = {
    *   hero        portada (vertical 4:5)
    *   taller      polaroid «el taller» (cuadrada)
    *   telas       polaroid de telas (cuadrada)
-   *   welcome     foto de la sección «Bienvenida»
    *   mum-beauty, woman, baby, extras, special   imagen de cada colección
    */
   photos: {
-    banner: 'assets/img/productos/nombre-bebe-3.jpg', // fondo del banner de portada (ideal: foto del taller cosiendo, horizontal)
-    welcome: 'assets/img/productos/saquito-arras.jpg', // foto de «Nuestra esencia» (ideal: foto cosiendo en el taller)
     taller: 'assets/img/productos/saquito-arras.jpg',
     telas: '',
     'mum-beauty': 'assets/img/colecciones/mum-beauty.jpg',
@@ -65,6 +62,10 @@ window.DETALLARTE_CONFIG = {
     extras: 'assets/img/colecciones/extras.jpg',
     special: 'assets/img/colecciones/special.jpg',
   },
+
+  /* Artículo que se muestra como «el más visitado» mientras el servidor
+   * aún no ha contado visitas (después se usa el más visitado de verdad). */
+  mostVisited: 'bloom-bolso',
 
   /* ---------- Precios y descuentos ---------- */
   currency: 'EUR',

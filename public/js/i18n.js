@@ -9,6 +9,25 @@
  */
 window.DETALLARTE_I18N = {
   ui: {
+    /* --- Retoques (nov. 2026) --- */
+    "ARTÍCULO MÁS VISITADO · ARTÍCULO MÁS VISITADO ·": "MOST VISITED PIECE · MOST VISITED PIECE · ",
+    "El más visitado": "Most visited",
+    "Diseño propio · Hecho a mano": "Our own designs · Handmade",
+    "Complementos, accesorios y detalles personalizados para mujeres, mamás, bebés y ocasiones especiales.": "Personalised accessories and details for women, mums, babies and special occasions.",
+    "Nuestras colecciones": "Our collections",
+    "Fotos del taller: telas y piezas hechas a mano": "Studio photos: fabrics and handmade pieces",
+    "Desde el taller": "From the studio",
+    "Te damos la bienvenida con un {pct} % de descuento en tu primer encargo, sea del importe que sea.": "We welcome you with {pct}% off your first order, whatever the amount.",
+    "Si tu primera compra es de al menos {min}, entras en el club: desde tu siguiente encargo tus packs tienen un {pct} % de descuento en vez del {base} %.": "If your first order is at least {min}, you join the club: from your next order your bundles get {pct}% off instead of {base}%.",
+    "Se aplica solo: te reconocemos por tu email o teléfono al hacer el encargo.": "Applied automatically: we recognise you by your email or phone when you order.",
+    "Elige una tela y la verás en la pieza": "Choose a fabric to see it on the piece",
+    "Toca una tela para verla en la foto": "Tap a fabric to see it in the photo",
+    "Elige primero la tela.": "Choose the fabric first.",
+    "¿Primera compra? Tienes un {first} % de descuento. ¿Eres del Club? Tu pack tiene un {club} %. Se aplican solos al hacer el encargo: te reconocemos por tu email o teléfono.": "First order? You get {first}% off. Club member? Your bundle gets {club}% off. Both are applied automatically when you order: we recognise you by your email or phone.",
+    "¡Es tu primera compra! Te aplicamos un {pct} % de bienvenida.": "It's your first order! You get a {pct}% welcome discount.",
+    "Eres del Club Detallarte: tu pack tiene un {pct} % de descuento.": "You're a Detallarte Club member: your bundle gets {pct}% off.",
+    "Con tu email y teléfono reconocemos si es tu primera compra o si eres del Club, y te aplicamos el descuento solo.": "With your email and phone we recognise whether it's your first order or you're a Club member, and apply the discount automatically.",
+    "Acepto que Detallarte use mis datos para gestionar este encargo y aplicar las ventajas del Club.": "I agree that Detallarte may use my data to manage this order and apply the Club benefits.",
     /* --- Rectificaciones (nov. 2026) --- */
     "{pct} % sobre el total del encargo": "{pct}% off the order total",
     "El taller de Detallarte": "The Detallarte studio",

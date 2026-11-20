@@ -2,7 +2,7 @@
 
 Web de **Detallarte HANDMADE**, costura y confección artesanal para bebés, mamás y ocasiones especiales.
 
-Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compilación). Se puede publicar tal cual en GitHub Pages, Netlify, Vercel o cualquier hosting.
+Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compilación) con una pequeña API en Cloudflare Workers (`src/worker.js`) para el Club automático y el artículo más visitado.
 
 ## Qué incluye
 
@@ -19,15 +19,23 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 - **Club Detallarte**: se entra tras una compra de al menos 50 €; las socias tienen un 10 % en packs. Invitar a una amiga da un 5 % extra en la siguiente compra (el formulario del encargo pregunta quién la invita). La solicitud de alta llega por email y se confirma a mano.
 - **Menú con desplegables**: al pasar el cursor por una colección se ven sus categorías.
 - **NEW**: pon `isNew: true` en un producto para mostrar la etiqueta.
-- **Fotos reales** en tarjetas, colecciones y fichas (miniaturas que se abren a pantalla completa).
+- **Foto del artículo que cambia con la tela y el bordado:** al elegir una tela, la foto real de la pieza se «viste» con ella (conserva luces y pliegues), y el bordado se dibuja encima con aspecto de puntada a mano.
 - **«¡Lo quiero!»**: abre un formulario con los datos de contacto. Al enviarlo, llega a Detallarte un **email con la configuración exacta del encargo** (referencia, telas, bordado, charms, cantidades, precios y descuento). **No se procesan pagos.**
+
+## Servidor (Club automático y «el más visitado»)
+
+`src/worker.js` sirve la web y responde en `/api/*`:
+
+- **Club y primera compra automáticos:** al hacer un encargo se reconoce a la clienta por su email o teléfono. Sin encargos anteriores → 15 % de bienvenida. Si un encargo anterior llegó a 50 € → es del Club y su pack tiene un 10 % (en vez del 5 %). La primera compra nunca suma el descuento del Club.
+- **El más visitado:** cada visita a una ficha suma; la portada muestra el artículo con más visitas (mientras no haya visitas, `mostVisited` de `config.js`).
+- Los datos se guardan en un Durable Object con SQLite que Cloudflare crea solo al publicar (incluido en el plan gratuito). No se guardan emails ni teléfonos, solo una huella cifrada (SHA-256) para reconocerlos.
+- El email del encargo indica si es primera compra, si es del Club y los encargos anteriores, para que lo puedas comprobar.
 
 ## Ver la web en local
 
 ```bash
-cd public
-python3 -m http.server 8000
-# abre http://localhost:8000
+npx wrangler dev          # web + API en http://localhost:8787
+# o solo la web, sin API:  cd public && python3 -m http.server 8000
 ```
 
 ## Despliegue en Cloudflare Pages
@@ -103,10 +111,10 @@ Los formularios envían a través de [FormSubmit](https://formsubmit.co), un ser
 Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: cada producto con su tela, bordado y charms sobre un fondo continuo color arena. Cuando tengas fotos reales:
 
 - **Portada, taller y colecciones:** guarda las fotos en `public/assets/img/` y escribe su ruta en `photos` dentro de `public/js/config.js` (por ejemplo `hero: 'assets/img/portada.jpg'`). Formatos recomendados: JPG o WebP de unos 1600 px; horizontal 16:9 para la portada, vertical 4:5 para las colecciones y el taller.
-- **Productos:** pon la foto principal en `photo` y las demás en `gallery` (p. ej. `photo: 'assets/img/productos/cruz-grande.jpg'`). Se muestra en las tarjetas y como «Fotos reales» en la ficha; la vista previa personalizada sigue funcionando. También puedes usar `photos` (una por tela).
+- **Productos:** cada artículo con foto tiene `art` en `data.js`: la foto (`assets/img/articulos/<id>.jpg`), la máscara de la zona de tela (`-m.png`, blanco = tela), el sombreado (`-s.jpg`) y dónde va el bordado (`emb`, `lines`). Para añadir una foto nueva hay que generar su máscara y su sombreado; pídelo y se prepara.
 - **Bordado:** cada producto lleva `embroidery: 'initials'` (iniciales, +4 €), `'custom'` (texto libre y colores, sin coste: porta anillos, saquito de arras, nombre de bebé) o `false` (sin bordado).
 - **Otras opciones:** `charms: false` quita «Los detalles»; `fixedFabric: true` quita la elección de tela.
-- **Banner de portada:** `photos.banner` en `config.js` (ideal: foto horizontal del taller cosiendo). `photos.welcome` es la foto de «Nuestra esencia».
+- **Banner de portada:** fondo de seda en movimiento hecho con SVG (sin foto). La foto de «Nuestra esencia» es un collage de `assets/img/taller/`.
 
 ## Catálogo, precios y fotos (`public/js/data.js`)
 
