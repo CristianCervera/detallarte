@@ -77,6 +77,13 @@
       const p = fn();
       defs += `<pattern id="fab-${id}" width="${p.size}" height="${p.size}" patternUnits="userSpaceOnUse">${p.body}</pattern>`;
     }
+    /* Telas reales: la foto de la tela se repite como estampado */
+    ((window.DETALLARTE_DATA || {}).fabrics || []).forEach((f) => {
+      if (!f.tile) return;
+      const z = f.tileSize || 150;
+      defs = defs.replace(new RegExp(`<pattern id="fab-${f.id}"[\\s\\S]*?</pattern>`), '');
+      defs += `<pattern id="fab-${f.id}" width="${z}" height="${z}" patternUnits="userSpaceOnUse"><image href="${escapeXml(f.tile)}" width="${z}" height="${z}" preserveAspectRatio="none"/></pattern>`;
+    });
     defs += `<pattern id="terry" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fbfaf6"/><circle cx="1.5" cy="1.5" r="1" fill="#ebe5da"/><circle cx="4.5" cy="4.5" r="1" fill="#ebe5da"/></pattern>
       <linearGradient id="shade-v" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
@@ -501,10 +508,10 @@
   function renderEmbroidery(emb, text, font, thread) {
     if (!text) return '';
     const size0 = emb.size * (font.scale || 1);
-    const approx = text.length * size0 * (font.id === 'script' ? 0.42 : 0.62);
+    const approx = text.length * size0 * 0.56;
     const size = approx > emb.maxW ? size0 * (emb.maxW / approx) : size0;
     const darker = shade(thread.hex, -0.35);
-    const t = `x="${emb.x}" y="${emb.y + size * 0.35}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="${font.id === 'round' ? 700 : 600}"`;
+    const t = `x="${emb.x}" y="${emb.y + size * 0.35}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="700"`;
     const safe = escapeXml(text);
     return `<g class="embroidery" filter="url(#thread)"><text ${t} fill="${thread.hex}">${safe}</text><text ${t} fill="none" stroke="${darker}" stroke-width=".7" stroke-dasharray="1.6 1.2" opacity=".85">${safe}</text></g>`;
   }
@@ -529,10 +536,10 @@
   function handEmbroidery(spot, text, font, thread) {
     if (!text) return '';
     const size0 = spot.size * (font.scale || 1);
-    const approx = text.length * size0 * (font.id === 'script' ? 0.42 : 0.62);
+    const approx = text.length * size0 * 0.56;
     const size = approx > spot.maxW ? size0 * (spot.maxW / approx) : size0;
     const darker = shade(thread.hex, -0.38), light = shade(thread.hex, 0.35);
-    const t = `x="${spot.x}" y="${(spot.y + size * 0.35).toFixed(1)}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="${font.id === 'round' ? 700 : 600}"`;
+    const t = `x="${spot.x}" y="${(spot.y + size * 0.35).toFixed(1)}" text-anchor="middle" font-family="${font.css.replace(/"/g, "'")}" font-size="${size.toFixed(1)}" font-weight="700"`;
     const safe = escapeXml(text);
     const sw = Math.max(0.6, size / 34);
     return `<g class="embroidery" transform="rotate(${spot.rot || 0} ${spot.x} ${spot.y})" filter="url(#thread)">
@@ -559,9 +566,19 @@
     }).join('');
     const layer = (maskSrc, f, n) => `<mask id="${id}${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="${a.w}" height="${a.h}"><image href="${escapeXml(maskSrc)}" width="${a.w}" height="${a.h}"/></mask>
       <g mask="url(#${id}${n})">${fill(f, n)}</g>`;
-    if (a.mask && fab[0]) {
-      s += layer(`${base}-m.png`, fab[0], 'a');
-      if (a.mask2) s += layer(`${base}-m2.png`, fab[1] || fab[0], 'b');
+    /* cada zona con su tela (null = aún sin elegir: se ve la foto original) */
+    const f1 = fab.length > 1 ? fab[1] : fab[0], f2 = fab.length > 2 ? fab[2] : f1;
+    let painted = false;
+    if (a.mask && fab[0]) { s += layer(`${base}-m.png`, fab[0], 'a'); painted = true; }
+    if (a.mask && a.mask2 && f1) { s += layer(`${base}-m2.png`, f1, 'b'); painted = true; }
+    if (a.mask && a.mask3 && f2) { s += layer(`${base}-m3.png`, f2, 'c'); painted = true; }
+    /* Colores lisos (toalla, bies, cinta, cremallera) sobre su zona de la foto */
+    const tints = cfg.tints || {};
+    const tinted = (a.tints || []).filter((k2) => tints[k2]);
+    tinted.forEach((k2) => {
+      s += `<mask id="${id}t${k2}" maskUnits="userSpaceOnUse" x="0" y="0" width="${a.w}" height="${a.h}"><image href="${escapeXml(base)}-t-${k2}.png" width="${a.w}" height="${a.h}"/></mask><rect width="${a.w}" height="${a.h}" fill="${tints[k2]}" mask="url(#${id}t${k2})"/>`;
+    });
+    if (painted || tinted.length) {
       s += `<image href="${escapeXml(base)}-s.jpg" width="${a.w}" height="${a.h}" style="mix-blend-mode:multiply"/>`;
     }
     const e = cfg.embroidery;
@@ -746,11 +763,16 @@
       <g transform="translate(80 80) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="-7" cy="-8" r="5"/><circle cx="-7" cy="8" r="5"/><path d="M-3-5 12 7M-3 5 12-7"/></g></svg>`;
   }
 
+  const tileOf = (id) => ((window.DETALLARTE_DATA || {}).fabrics || []).find((f) => f.id === id && f.tile);
   function swatch(fabricId) {
+    const tf = tileOf(fabricId);
+    if (tf) return `<svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="swc-${fabricId}"><circle cx="20" cy="20" r="19"/></clipPath></defs><image href="${escapeXml(tf.tile)}" x="-10" y="-10" width="60" height="60" clip-path="url(#swc-${fabricId})" preserveAspectRatio="xMidYMid slice"/><circle cx="20" cy="20" r="19" fill="url(#shade-r)" opacity=".6"/></svg>`;
     return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="${F(fabricId)}"/><circle cx="20" cy="20" r="19" fill="url(#shade-r)"/></svg>`;
   }
   /** Muestra de tela rectangular (para el muestrario). */
   function fabricCard(fabricId) {
+    const tf = tileOf(fabricId);
+    if (tf) return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="${escapeXml(tf.tile)}" width="120" height="120" y="-15" preserveAspectRatio="xMidYMid slice"/></svg>`;
     return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="${F(fabricId)}"/><rect width="120" height="90" fill="url(#shade-v)"/></svg>`;
   }
 

@@ -54,6 +54,7 @@
     DATA.charms.forEach((x) => pick(x, ['name'], named(D.charms, x.id)));
     DATA.threadColors.forEach((x) => pick(x, ['name'], named(D.threads, x.id)));
     DATA.embroideryFonts.forEach((x) => pick(x, ['name'], named(D.fonts, x.id)));
+    [[DATA.towelColors, D.towels], [DATA.biasColors, D.bias], [DATA.zipperColors, D.zippers], [DATA.zipPullers, D.pullers]].forEach(([list, map]) => list.forEach((x) => pick(x, ['name'], named(map, x.id))));
     Object.entries(DATA.ribbons).forEach(([m, list]) => list.forEach((x) => pick(x, ['name'], named((D.ribbons || {})[m], x.id))));
   }
   /** Ejecuta fn con otro idioma (p. ej. el email al taller, siempre en español). */
@@ -130,6 +131,15 @@
   const packPct = () => (customer && customer.club ? CFG.pack.clubPercent || CFG.pack.discountPercent : CFG.pack.discountPercent);
   const firstPct = () => (CFG.firstOrder && CFG.firstOrder.discountPercent) || 0;
 
+  /* Telas de cada pieza (exterior, interior, volante…). Volantes opcionales: +CFG.ruffles.price */
+  const VOLANTE = { id: 'volante', label: 'Tela del volante' };
+  const baseSlots = (p) => (p.slots || [{ id: 'tela', label: 'Tela' }]);
+  const allSlots = (p) => (p.ruffle === 'optional' ? [...baseSlots(p), VOLANTE] : baseSlots(p));
+  const slotsOf = (p, ruffleOn) => (p.ruffle === 'optional' && !ruffleOn ? baseSlots(p) : allSlots(p));
+  const ruffleCost = (p, item) => (p.ruffle === 'optional' && item.ruffle ? (CFG.ruffles && CFG.ruffles.price) || 0 : 0);
+  const optName = (list, id) => (byId(list, id) || {}).name || id;
+  const matName = (m) => t(m === 'raso' ? 'Raso' : m === 'espiga' ? 'Cinta espiga' : 'Terciopelo');
+
   /* ===================== PRECIOS ===================== */
   function embroideryCost(p, emb) {
     if (!emb || !emb.text) return 0;
@@ -141,7 +151,7 @@
   function unitPrice(item) {
     const p = product(item.productId);
     const charms = (item.charms || []).reduce((a, id) => a + (byId(DATA.charms, id)?.price || 0), 0);
-    return p.price + embroideryCost(p, item.embroidery) + charms;
+    return p.price + embroideryCost(p, item.embroidery) + charms + ruffleCost(p, item);
   }
   /** Calcula subtotal, descuento y total del pack. */
   function totals(items) {
@@ -235,7 +245,7 @@
     return Art.scene([{ product: p, cfg, w: opts.pw || W * .95, x: W / 2, y: opts.py || H * .5 }], { studio: true, tone: 'sand', w: W, h: H, label: p.name });
   }
   function productCard(p, i = 0) {
-    const fab = p.fabrics === 2 ? [defaultFabric(i), defaultFabric(i + 3)] : [defaultFabric(i)];
+    const fab = baseSlots(p).map((_, j) => defaultFabric(i + j * 3));
     return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
       <div class="p-media">${productImage(p, { fabrics: fab }, { original: true })}<span class="p-badges">${p.isNew ? '<span class="p-badge p-new">NEW</span>' : ''}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t(p.embroidery === 'custom' ? 'Bordado personalizado' : 'Bordable')}</span>` : ''}</span><span class="p-quick">${t('Personalizar')}</span></div>
       <h3>${esc(p.name)}</h3>
@@ -504,24 +514,35 @@
     const c = collection(p.collection);
     const editing = query.get('editar') && pack.items.find((x) => x.uid === query.get('editar') && x.productId === id);
     const st = editing
-      ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', threads: [], ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '', ribbon: editing.ribbon ? { ...editing.ribbon } : null }
-      : { fabrics: p.fabrics === 2 ? [defaultFabric(0), defaultFabric(5)] : [defaultFabric(0)], embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '', ribbon: null };
+      ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', threads: [], ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '', ribbon: editing.ribbon ? { ...editing.ribbon } : null, ruffle: !!editing.ruffle, opts: { ...(editing.opts || {}) } }
+      : { fabrics: allSlots(p).map((_, j) => defaultFabric(j * 5)), ruffle: false, opts: {}, embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '', ribbon: null };
     st.emb.font = 'script';   // una sola letra: el bordado es a mano
-    if (p.ribbon && !st.ribbon) st.ribbon = { mat: p.ribbon[0], color: DATA.ribbons[p.ribbon[0]][0].id };
+    if (p.ribbon && (!st.ribbon || !p.ribbon.includes(st.ribbon.mat))) st.ribbon = { mat: p.ribbon[0], color: DATA.ribbons[p.ribbon[0]][0].id };
+    allSlots(p).forEach((_, j) => { if (!st.fabrics[j]) st.fabrics[j] = defaultFabric(j * 5); });
+    /* colores de toalla, bies y cremallera (por defecto, el primero de cada lista) */
+    const OPTS = [
+      p.towel && { key: 'towel', list: DATA.towelColors, label: 'Color de la toalla' },
+      p.bias && { key: 'bias', list: DATA.biasColors, label: 'Color del bies' },
+      p.zipper && { key: 'zip', list: DATA.zipperColors, label: 'Color de la cremallera' },
+      p.zipper && { key: 'puller', list: DATA.zipPullers, label: 'Cursor de la cremallera' },
+    ].filter(Boolean);
+    OPTS.forEach((o) => { if (!st.opts[o.key] || !byId(o.list, st.opts[o.key])) st.opts[o.key] = o.list[0].id; });
     if (p.fixedFabric) st.fabrics = [FIXED_FABRIC];
     /* noPreview: se enseña la foto real tal cual; la tela elegida se ve en grande aparte */
     const noPrev = !!p.noPreview;
     const usesPhoto = Art.hasArt(p) && !noPrev;
     /* Con foto: se ve la pieza tal cual hasta que se elige una tela */
-    st.picked = !!editing || !!p.fixedFabric || !Art.hasArt(p);
+    st.pick = allSlots(p).map(() => !!editing || !!p.fixedFabric || !Art.hasArt(p));
+    const activeSlots = () => slotsOf(p, st.ruffle);
+    const allPicked = () => p.fixedFabric || activeSlots().every((_, i) => st.pick[i]);
     if (p.embroidery === 'custom' && !st.emb.threads.length) st.emb.threads = [st.emb.thread || 'rosa'];
     const isCustom = p.embroidery === 'custom';
     const hasCharms = p.charms !== false;
     let secN = 0;
     const num = () => String(++secN).padStart(2, '0');
 
-    const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${slot ? t('Segunda tela') : t('Tela')}">
-      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.picked && st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
+    const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${esc(t(allSlots(p)[slot].label))}">
+      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.pick[slot] && st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
     </div><p class="sw-name" data-sw-name="${slot}"></p>`;
 
     const isName = p.embroidery === 'name';
@@ -531,7 +552,7 @@
       ? (CFG.embroidery.namePriceIncluded ? t('El bordado del nombre está incluido en el precio.') : `+${money(CFG.embroidery.pricePerInitial)}`)
       : isFlat ? (p.packOf ? t('Bordado a mano · +{price} por pack. Si cada cruz lleva un nombre distinto, escríbelos separados por comas.', { price: money(p.embPrice) }) : t('Bordado a mano · +{price}, ya sean iniciales o nombre.', { price: money(p.embPrice) }))
       : t('Bordado a mano · +{price} por inicial (máx. {max}).', { price: money(CFG.embroidery.pricePerInitial), max: CFG.embroidery.maxInitials });
-    const ribbonGroup = () => !p.ribbon ? '' : `${p.ribbon.length > 1 ? `<p class="label">${t('Material')}</p><div class="chips" role="radiogroup" aria-label="${t('Material de la cinta')}">${p.ribbon.map((m) => `<button type="button" class="chip" role="radio" data-rmat="${m}" aria-checked="${st.ribbon.mat === m}">${t(m === 'raso' ? 'Raso' : 'Terciopelo')}</button>`).join('')}</div>` : ''}
+    const ribbonGroup = () => !p.ribbon ? '' : `${p.ribbon.length > 1 ? `<p class="label">${t('Material')}</p><div class="chips" role="radiogroup" aria-label="${t('Material de la cinta')}">${p.ribbon.map((m) => `<button type="button" class="chip" role="radio" data-rmat="${m}" aria-checked="${st.ribbon.mat === m}">${matName(m)}</button>`).join('')}</div>` : ''}
       <p class="label">${t('Color de la cinta')}</p>
       <div class="threads" role="radiogroup" aria-label="${t('Color de la cinta')}" id="ribbon-colors">${ribbonDots()}</div>
       <p class="sw-name" id="ribbon-name"></p>`;
@@ -562,14 +583,21 @@
           ${p.embroidery ? '' : `<p class="pp-noemb">${t('Esta pieza no lleva bordado: el bordado está disponible en artículos seleccionados.')}</p>`}
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
-            ${p.fixedFabric ? '' : `<details class="acc" open>
-              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${p.fabrics === 2 ? t('Las telas') : t('La tela')}</strong><small>${p.fabrics === 2 ? t('Combina dos telas de temporada') : t('{n} telas de temporada', { n: avail })}</small></span></summary>
+            ${p.fixedFabric || !allSlots(p).length ? '' : `<details class="acc" open>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${baseSlots(p).length > 1 ? t('Las telas') : t('La tela')}</strong><small>${baseSlots(p).length > 1 ? t('Elige cada tela de la pieza') : t('{n} telas de temporada', { n: avail })}</small></span></summary>
               <div class="acc-body">
-                ${p.fabrics === 2 ? `<p class="label">${t('Tela principal')}</p>` : ''}${fabricGroup(0)}
-                ${p.fabrics === 2 ? `<p class="label">${t('Segunda tela')}</p>` + fabricGroup(1) : ''}
+                ${baseSlots(p).map((sl, j) => `${baseSlots(p).length > 1 || p.slots ? `<p class="label">${t(sl.label)}</p>` : ''}${fabricGroup(j)}`).join('')}
+                ${p.ruffle === 'optional' ? `<label class="switch ruffle-switch"><input type="checkbox" id="ruffle-on" ${st.ruffle ? 'checked' : ''}><span></span> ${t('Añadir volantes (+{price})', { price: money(CFG.ruffles.price) })}</label>
+                <div class="ruffle-fields" ${st.ruffle ? '' : 'hidden'}><p class="label">${t('Tela del volante')}</p>${fabricGroup(baseSlots(p).length)}</div>` : ''}
                 <p class="hint"><i class="sw-flag" aria-hidden="true">!</i> ${t('Últimos metros · Las telas agotadas no se pueden elegir.')}</p>
               </div>
             </details>`}
+            ${OPTS.length ? `<details class="acc" open>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('Los colores')}</strong><small>${OPTS.map((o) => t(o.label)).join(' · ')}</small></span></summary>
+              <div class="acc-body">${OPTS.map((o) => `<p class="label">${t(o.label)}</p>
+                <div class="threads" role="radiogroup" aria-label="${t(o.label)}">${o.list.map((c) => `<button type="button" class="thread" role="radio" data-opt="${o.key}" data-val="${c.id}" aria-checked="${st.opts[o.key] === c.id}" title="${esc(c.name)}"><span class="dot" style="--c:${c.hex}"></span><span class="sr-only">${esc(c.name)}</span></button>`).join('')}</div>
+                <p class="sw-name" data-opt-name="${o.key}"></p>`).join('')}</div>
+            </details>` : ''}
             ${isCustom ? `<details class="acc" open>
               <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('El bordado')}</strong><small>${t('Personalizado, sin coste adicional')}</small></span></summary>
               <div class="acc-body">
@@ -595,7 +623,7 @@
               </div>
             </details>` : ''}
             ${p.ribbon ? `<details class="acc">
-              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('La cinta')}</strong><small>${p.ribbon.length > 1 ? t('Terciopelo o raso, en el color que quieras') : t('Elige el color')}</small></span></summary>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('La cinta')}</strong><small>${p.ribbon.length > 2 ? t('Terciopelo, raso o cinta espiga, en el color que quieras') : p.ribbon.length > 1 ? t('Terciopelo o raso, en el color que quieras') : t('Elige el color')}</small></span></summary>
               <div class="acc-body">${ribbonGroup()}</div>
             </details>` : ''}
             ${hasCharms ? `<details class="acc">
@@ -614,7 +642,7 @@
                   <tr><th scope="row">${t('Cuidados')}</th><td>${t('Lavado a 30 °C, del revés. No usar secadora.')}</td></tr></tbody></table></div>
               </div>
             </details>
-            <div class="field notes-field"><label for="notes">${t('Notas para el taller (opcional)')}</label><textarea id="notes" rows="2" placeholder="${t('Fecha del evento, preferencias, dudas…')}">${esc(st.notes)}</textarea></div>
+            <div class="field notes-field"><label for="notes">${t('Notas para el taller (opcional)')}</label><textarea id="notes" rows="2" placeholder="${t('Fecha del evento, preferencias, dudas…')}">${esc(st.notes)}</textarea>${p.notesHint ? `<p class="hint">${t(p.notesHint)}</p>` : ''}</div>
             <div class="buy-row">
               <div class="qty" role="group" aria-label="${p.packOf ? t('Número de packs') : t('Cantidad')}"><button type="button" data-qty="-1" aria-label="${t('Menos')}">−</button><output id="qty">${st.qty}</output><button type="button" data-qty="1" aria-label="${t('Más')}">+</button></div>
               <button class="btn btn-lg" type="submit" id="add-btn">${editing ? t('Guardar cambios') : t('Añadir al encargo')}</button>
@@ -634,7 +662,9 @@
     function current() {
       return {
         productId: p.id,
-        fabrics: p.fabrics === 2 ? [...st.fabrics] : [st.fabrics[0]],
+        fabrics: p.fixedFabric ? [st.fabrics[0]] : activeSlots().map((_, i) => st.fabrics[i]),
+        ...(p.ruffle === 'optional' ? { ruffle: st.ruffle } : {}),
+        ...(OPTS.length ? { opts: { ...st.opts } } : {}),
         embroidery: st.embOn && st.emb.text.trim() ? (isCustom ? { text: st.emb.text.trim(), font: 'script', thread: st.emb.threads[0], threads: [...st.emb.threads] } : { text: st.emb.text.trim(), font: 'script', thread: st.emb.thread }) : null,
         ...(p.ribbon ? { ribbon: { ...st.ribbon } } : {}),
         charms: [...st.charms],
@@ -646,30 +676,37 @@
     function refresh(root) {
       const item = current();
       const emb = item.embroidery && isCustom && !usesPhoto ? { ...item.embroidery, text: item.embroidery.text.split(/\n+/)[0] } : item.embroidery;
-      const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)) };
-      const zoomFab = noPrev && st.picked && !p.fixedFabric ? byId(DATA.fabrics, st.fabrics[0]) : null;
+      const rbHex = item.ribbon && (byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color) || {}).hex;
+      const tints = { ribbon: rbHex };
+      OPTS.forEach((o) => { tints[o.key] = (byId(o.list, st.opts[o.key]) || {}).hex; });
+      const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)), tints };
+      const anyPicked = st.pick.some(Boolean);
+      const zoomFab = noPrev && st.pick[0] && !p.fixedFabric ? byId(DATA.fabrics, st.fabrics[0]) : null;
       $('#preview', root).innerHTML = noPrev
         ? `${Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })}${zoomFab ? `<figure class="fab-zoom"><span class="fab-zoom-sw">${Art.fabricCard(zoomFab.id)}</span><figcaption>${esc(zoomFab.name)}</figcaption></figure>` : ''}`
         : usesPhoto
-        ? Art.photo(p, { ...cfg, fabrics: st.picked ? cfg.fabrics : [] }, { label: t('Vista previa: {name}', { name: p.name }), fit: 'xMidYMid meet' })
+        ? Art.photo(p, { ...cfg, fabrics: cfg.fabrics.map((f, i) => (st.pick[i] ? f : null)) }, { label: t('Vista previa: {name}', { name: p.name }), fit: 'xMidYMid meet' })
         : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
-      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !st.picked ? (noPrev ? t('Elige una tela y la verás en grande') : t('Elige una tela y la verás en la pieza')) : item.fabrics.map((f) => byId(DATA.fabrics, f).name).join(' + ');
+      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? (noPrev ? t('Elige una tela y la verás en grande') : t('Elige una tela y la verás en la pieza')) : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
+      OPTS.forEach((o) => { const el = $(`[data-opt-name="${o.key}"]`, root); if (el) el.textContent = optName(o.list, st.opts[o.key]); });
       const rb = item.ribbon && byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color);
       const rn = $('#ribbon-name', root);
-      if (rn && rb) rn.textContent = `${t(item.ribbon.mat === 'raso' ? 'Raso' : 'Terciopelo')} · ${rb.name}`;
+      if (rn && rb) rn.textContent = `${matName(item.ribbon.mat)} · ${rb.name}`;
       const qh = $('#qty-hint', root);
       if (qh) qh.textContent = t('{q} × {n} = {total} cruces', { q: st.qty, n: p.packOf, total: st.qty * p.packOf });
       const tn = $('#thread-names', root);
       if (tn) tn.textContent = st.emb.threads.map((id) => byId(DATA.threadColors, id).name).join(' · ');
-      $('#preview-caption', root).textContent = `${fNames}${rb ? ` · ${t('cinta')} ${rb.name.toLowerCase()}` : ''}${item.embroidery ? ` · «${item.embroidery.text.replace(/\n+/g, ' / ')}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
-      $$('[data-sw-name]', root).forEach((el) => { if (!st.picked) { el.textContent = noPrev ? t('Toca una tela para verla en grande') : t('Toca una tela para verla en la foto'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
+      $('#preview-caption', root).textContent = `${fNames}${item.ruffle ? ` · ${t('con volantes')}` : ''}${rb ? ` · ${t('cinta')} ${rb.name.toLowerCase()}` : ''}${item.embroidery ? ` · «${item.embroidery.text.replace(/\n+/g, ' / ')}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
+      $$('[data-sw-name]', root).forEach((el) => { if (!st.pick[+el.dataset.swName]) { el.textContent = noPrev ? t('Toca una tela para verla en grande') : t('Toca una tela para verla en la foto'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
       const u = unitPrice(item);
       $('#unit-price', root).textContent = money(u);
       $('#preview-price', root).textContent = money(u * st.qty);
       const extras = [];
       const ec = embroideryCost(p, item.embroidery);
       if (ec) extras.push(`${t('bordado')} ${money(ec)}`);
-      const cc = u - p.price - ec;
+      const rc = ruffleCost(p, item);
+      if (rc) extras.push(`${t('volantes')} ${money(rc)}`);
+      const cc = u - p.price - ec - rc;
       if (cc) extras.push(`charms ${money(cc)}`);
       $('#price-breakdown', root).textContent = extras.length ? `${t('base')} ${money(p.price)} + ${extras.join(' + ')}` : '';
       $('#qty', root).textContent = st.qty;
@@ -686,7 +723,7 @@
           const sw = e.target.closest('.swatch');
           if (sw && !sw.disabled) {
             st.fabrics[+sw.dataset.slot] = sw.dataset.fabric;
-            if (!st.picked) { st.picked = true; $$('.swatch', form).forEach((b) => b.setAttribute('aria-checked', b.dataset.slot === sw.dataset.slot ? b === sw : b.dataset.fabric === st.fabrics[+b.dataset.slot])); }
+            st.pick[+sw.dataset.slot] = true;
             $$(`.swatch[data-slot="${sw.dataset.slot}"]`, form).forEach((b) => b.setAttribute('aria-checked', b === sw));
             refresh(root);
           }
@@ -697,6 +734,8 @@
             $('#ribbon-colors', form).innerHTML = ribbonDots();
             refresh(root); return;
           }
+          const op = e.target.closest('.thread[data-opt]');
+          if (op) { st.opts[op.dataset.opt] = op.dataset.val; $$(`.thread[data-opt="${op.dataset.opt}"]`, form).forEach((b) => b.setAttribute('aria-checked', b === op)); refresh(root); return; }
           const rc = e.target.closest('.thread[data-ribbon]');
           if (rc) { st.ribbon.color = rc.dataset.ribbon; $$('.thread[data-ribbon]', form).forEach((b) => b.setAttribute('aria-checked', b === rc)); refresh(root); return; }
           const th = e.target.closest('.thread');
@@ -713,6 +752,8 @@
           const q = e.target.closest('[data-qty]');
           if (q) { st.qty = Math.max(1, Math.min(99, st.qty + +q.dataset.qty)); refresh(root); }
         });
+        const rOn = $('#ruffle-on', form);
+        if (rOn) rOn.addEventListener('change', () => { st.ruffle = rOn.checked; $('.ruffle-fields', form).hidden = !st.ruffle; refresh(root); });
         const embOn = $('#emb-on', form);
         if (embOn) embOn.addEventListener('change', () => {
           st.embOn = embOn.checked;
@@ -735,7 +776,7 @@
         $('#notes', form).addEventListener('input', (e) => (st.notes = e.target.value));
         const buyNow = $('#buy-now', form);
         if (buyNow) buyNow.addEventListener('click', () => {
-          if (!st.picked) { toast(t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
+          if (!allPicked()) { toast(st.pick[0] ? t('Elige también: {slot}.', { slot: t(activeSlots()[st.pick.findIndex((x, i) => !x && i < activeSlots().length)].label).toLowerCase() }) : t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
           if (st.embOn && !st.emb.text.trim()) { toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : (isFlat ? t('Escribe las iniciales o el nombre, o desactiva el bordado.') : t('Escribe las iniciales o desactiva el bordado.'))); $('#emb-text', form).focus(); return; }
           pack.add(current());
           orderAfterRoute = true;
@@ -743,7 +784,7 @@
         });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
-          if (!st.picked) { toast(t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
+          if (!allPicked()) { toast(st.pick[0] ? t('Elige también: {slot}.', { slot: t(activeSlots()[st.pick.findIndex((x, i) => !x && i < activeSlots().length)].label).toLowerCase() }) : t('Elige primero la tela.')); const acc = $('details.acc', form); if (acc) { acc.open = true; acc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
           if (st.embOn && !st.emb.text.trim()) {
             toast(isCustom ? t('Escribe el texto que quieres bordar.') : isName ? t('Escribe el nombre que quieres bordar.') : (isFlat ? t('Escribe las iniciales o el nombre, o desactiva el bordado.') : t('Escribe las iniciales o desactiva el bordado.')));
             $('#emb-text', form).focus();
@@ -906,12 +947,18 @@
   function describeItem(it) {
     const p = product(it.productId);
     const out = [];
-    const fabs = it.fabrics.map((f) => byId(DATA.fabrics, f)?.name || f);
-    out.push([it.fabrics.length > 1 ? t('Telas') : t('Tela'), p.fixedFabric ? t('Tela especial para bordado') : fabs.join(' + ')]);
+    const fname = (f) => byId(DATA.fabrics, f)?.name || f;
+    if (p.fixedFabric) out.push([t('Tela'), t('Tela especial para bordado')]);
+    else slotsOf(p, it.ruffle).forEach((sl, i) => { if (it.fabrics[i]) out.push([t(sl.label), fname(it.fabrics[i])]); });
+    if (p.ruffle === 'optional') out.push([t('Volantes'), it.ruffle ? t('Sí (+{price})', { price: money(CFG.ruffles.price) }) : t('No')]);
+    const o = it.opts || {};
+    if (p.towel && o.towel) out.push([t('Color de la toalla'), optName(DATA.towelColors, o.towel)]);
+    if (p.bias && o.bias) out.push([t('Color del bies'), optName(DATA.biasColors, o.bias)]);
+    if (p.zipper && o.zip) out.push([t('Cremallera'), `${optName(DATA.zipperColors, o.zip)} · ${t('cursor')} ${optName(DATA.zipPullers, o.puller).toLowerCase()}`]);
     if (p.embroidery === 'custom' && it.embroidery && it.embroidery.text) {
       out.push([t('Bordado personalizado'), it.embroidery.text.replace(/\n+/g, ' / ')]);
       out.push([t('Colores del bordado'), (it.embroidery.threads || [it.embroidery.thread]).map((id) => byId(DATA.threadColors, id)?.name).join(', ')]);
-      if (it.ribbon) { const r = byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color); out.push([t('Cinta'), `${t(it.ribbon.mat === 'raso' ? 'Raso' : 'Terciopelo')} · ${r ? r.name : it.ribbon.color}`]); }
+      if (it.ribbon) { const r = byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color); out.push([t('Cinta'), `${matName(it.ribbon.mat)} · ${r ? r.name : it.ribbon.color}`]); }
       if (it.notes) out.push([t('Notas'), it.notes]);
       return out;
     }
@@ -919,7 +966,7 @@
       const th = byId(DATA.threadColors, it.embroidery.thread)?.name;
       out.push([p.embroidery === 'name' ? t('Nombre bordado') : t('Bordado'), t('"{text}" · a mano · hilo {thread}', { text: it.embroidery.text, thread: th })]);
     } else if (p.embroidery) out.push([t('Bordado'), t('Sin bordado')]);
-    if (it.ribbon) { const r = byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color); out.push([t('Cinta'), `${t(it.ribbon.mat === 'raso' ? 'Raso' : 'Terciopelo')} · ${r ? r.name : it.ribbon.color}`]); }
+    if (it.ribbon) { const r = byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color); out.push([t('Cinta'), `${matName(it.ribbon.mat)} · ${r ? r.name : it.ribbon.color}`]); }
     if (p.packOf) out.push([t('Packs'), t('{q} × {n} cruces', { q: it.qty, n: p.packOf })]);
     if (p.charms !== false) out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : t('Ninguno')]);
     if (it.notes) out.push([t('Notas'), it.notes]);

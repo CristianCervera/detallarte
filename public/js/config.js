@@ -57,7 +57,7 @@ window.DETALLARTE_CONFIG = {
     taller: 'assets/img/productos/saquito-arras.jpg',
     telas: '',
     'mum-beauty': 'assets/img/colecciones/mum-beauty.jpg',
-    woman: 'assets/img/colecciones/woman.jpg',
+    woman: 'assets/img/colecciones/woman-linea.jpg',
     baby: 'assets/img/colecciones/baby.jpg',
     extras: 'assets/img/colecciones/extras.jpg',
     special: 'assets/img/colecciones/special.jpg',
@@ -74,6 +74,8 @@ window.DETALLARTE_CONFIG = {
     maxInitials: 3,
     namePriceIncluded: true, // en "Nombre de bebé bordado" el bordado va incluido
   },
+  /* Volantes opcionales (fundas de libro, neceseres y fundas de secador) */
+  ruffles: { price: 3 },
   pack: {
     minItems: 2, // nº mínimo de artículos para considerarlo pack
     discountPercent: 5,

@@ -132,6 +132,8 @@ Mientras no haya fotos, la web muestra **imágenes provisionales de estudio**: c
   - `packOf: 6` → el precio es por pack (cruces de bautizo); la cantidad es el número de packs.
   - `maxThreads: 3` → número máximo de colores del bordado. `priceNote` → nota bajo el precio (p. ej. «Sujeto a personalización»).
   - `art.faces` → orientación del estampado en cada cara de la pieza (para que siga la perspectiva de la foto).
+- **Telas**: cada tela es una foto cuadrada de la tela en `public/assets/img/telas/` (de frente, bien iluminada). En `data.js` lleva `tile` (la foto) y `tileSize` (tamaño del dibujo sobre las piezas: más pequeño = estampado más pequeño). Esa foto es la que se repite sobre la pieza en la vista previa y la que sale en las muestras.
+- Más opciones por producto: `slots` (las telas de la pieza: exterior, interior, bolsillo, volante…), `ruffle: 'optional'` (volantes por +3 €, precio en `config.js` → `ruffles`), `zipper` (color de cremallera y cursor dorado o plata), `towel` (color de la toalla), `bias` (color del bies), `ribbon` (cinta de terciopelo, raso o espiga), `notesHint` (texto de ayuda bajo las notas). Los colores de cada lista están al principio de `data.js`.
 - Para añadir una **tela nueva**: añádela a `fabrics` en `data.js` y define su estampado en `patterns` dentro de `js/illustrations.js`.
 
 ## Estructura

@@ -9,6 +9,36 @@
  */
 window.DETALLARTE_I18N = {
   ui: {
+    /* --- Rectificaciones (nov. 2026, 3) --- */
+    "Elige cada tela de la pieza": "Choose each fabric of the piece",
+    "Añadir volantes (+{price})": "Add ruffles (+{price})",
+    "Tela del volante": "Ruffle fabric",
+    "Los colores": "The colours",
+    "Terciopelo, raso o cinta espiga, en el color que quieras": "Velvet, satin or herringbone tape, in the colour you like",
+    "con volantes": "with ruffles",
+    "volantes": "ruffles",
+    "Volantes": "Ruffles",
+    "Elige también: {slot}.": "Also choose: {slot}.",
+    "Sí (+{price})": "Yes (+{price})",
+    "No": "No",
+    "Color de la toalla": "Towel colour",
+    "Color del bies": "Bias binding colour",
+    "Cremallera": "Zip",
+    "cursor": "puller",
+    "Color de la cremallera": "Zip colour",
+    "Cursor de la cremallera": "Zip puller",
+    "Cinta espiga": "Herringbone tape",
+    "Tela": "Fabric",
+    "Tela exterior": "Outer fabric",
+    "Tela interior": "Inner fabric",
+    "Tela principal": "Main fabric",
+    "Tela del bolsillo": "Pocket fabric",
+    "Tela de los bolsillos": "Pockets fabric",
+    "Tela de la capucha": "Hood fabric",
+    "Tela de abajo y del fruncido": "Bottom and gathered top fabric",
+    "Tela de la solapa": "Flap fabric",
+    "Tela del volante y los lazos": "Ruffle and ties fabric",
+    "Puedes personalizarlo con algún detalle: cuéntanoslo en las notas y lo hablamos por WhatsApp o email.": "You can personalise it with a little detail: tell us in the notes and we'll talk it over by WhatsApp or email.",
     /* --- Rectificaciones (nov. 2026, 2) --- */
     "pack de {n}": "pack of {n}",
     "{pct} % de descuento en packs en vez del {base} %.": "{pct}% off bundles instead of {base}%.",
@@ -391,7 +421,7 @@ window.DETALLARTE_I18N = {
     en: {
       collections: {
         'mum-beauty': { tagline: 'For her: order, beauty and stylish travel.', intro: 'Pouches and bags for mums who carry it all: the stroller, the hair dryer, the make-up and the weekend suitcase.' },
-        woman: { tagline: 'To dress up special days.', intro: 'Waistcoats, sashes and matching clutches, sewn by hand for weddings, communions and celebrations.' },
+        woman: { tagline: 'To dress up special days.', intro: 'Bags, toiletry bags and accessories designed to go with you every day, on your travels and in those small special moments. Handmade pieces with unique details that you can personalise to your taste.' },
         baby: { tagline: 'Three styles for their very first outings.', intro: 'Each line includes a coordinated pouch, carrycot footmuff and stroller bag. Choose the style you love and pair it with your favourite fabric.' },
         extras: { tagline: 'The little everyday essentials.', intro: 'Towels, bibs, change bags and changing mats to complete your baby layette.' },
         special: { tagline: 'Seasonal pieces and moments to remember forever.', intro: 'Christenings, communions, weddings and births: unique pieces to keep as a memento.' },
@@ -417,14 +447,20 @@ window.DETALLARTE_I18N = {
         bordados: { name: 'Special embroidery', desc: 'Hand-embroidered details for unique days.' },
       },
       fabrics: {
-        'vichy-rosa': 'Dusty pink gingham', 'vichy-salvia': 'Sage gingham', 'liberty-floral': 'Liberty floral', 'lino-natural': 'Natural linen',
-        'muselina-rosa': 'Blush muslin', 'topitos-crema': 'Cream polka dot', 'rayas-azul': 'Navy sailor stripe', 'flores-silvestres': 'Wildflowers',
-        'seersucker-celeste': 'Sky blue seersucker', cerezas: 'Cherries', 'estrellas-noche': 'Night stars', 'pana-teja': 'Terracotta corduroy',
+        'muselina-flores-azules': 'Blue floral muslin', 'vichy-beige': 'Beige gingham', 'diente-leon': 'Sky blue dandelion',
+        'flores-frambuesa': 'Raspberry sprigs', 'florecitas-rosa': 'Pink ditsy flowers', 'escamas-frambuesa': 'Raspberry scales',
+        'flores-rosa-claro': 'Light pink flowers', 'muselina-azul': 'Blue muslin', 'geometrico-salvia': 'Sage geometric',
+        'floral-verde': 'Green floral', 'azul-marino': 'Navy canvas', 'muselina-crema': 'Cream muslin', 'lino-azul': 'Grey-blue linen',
       },
+      towels: { blanco: 'White', crudo: 'Ecru', beige: 'Beige', rosa: 'Dusty pink', salvia: 'Sage green', celeste: 'Baby blue', gris: 'Pearl grey', marino: 'Navy' },
+      bias: { blanco: 'White', crudo: 'Ecru', mostaza: 'Mustard', rosa: 'Pink', salvia: 'Sage', celeste: 'Sky blue', marino: 'Navy', terracota: 'Terracotta' },
+      zippers: { blanco: 'White', crudo: 'Ecru', beige: 'Beige', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', negro: 'Black' },
+      pullers: { dorado: 'Gold', plata: 'Silver' },
       threads: { blanco: 'White', crudo: 'Ecru', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', dorado: 'Gold', chocolate: 'Chocolate' },
       fonts: { script: 'By hand', serif: 'Classic', round: 'Rounded' },
       ribbons: {
         raso: { blanco: 'White', marfil: 'Ivory', rosa: 'Dusty pink', beige: 'Beige', salvia: 'Sage green', celeste: 'Baby blue' },
+        espiga: { crudo: 'Ecru', beige: 'Beige', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', mostaza: 'Mustard' },
         terciopelo: { verde: 'Bottle green', camel: 'Camel', rosa: 'Blush pink', marino: 'Navy', burdeos: 'Burgundy', gris: 'Pearl grey' },
       },
       charms: {
@@ -567,8 +603,8 @@ window.DETALLARTE_I18N = {
         'saquito-essential': {
           name: "Baby Essential bag",
           short: "Basic, with a drawstring.",
-          description: "Basic bag in a single fabric, with a drawstring to close it.",
-          dims: [["Size", "25 × 30 cm"], ["Closure", "Drawstring"], ["Fabric", "Single fabric"]],
+          description: "Bag in two combined fabrics, with a ribbon to close it.",
+          dims: [["Size", "25 × 30 cm"], ["Closure", "Drawstring"], ["Fabrics", "Two combined"]],
         },
         'saquito-dream': {
           name: "Baby Dream bag",
@@ -586,19 +622,19 @@ window.DETALLARTE_I18N = {
           name: "Baby Essential changing mat",
           short: "Basic rectangular design.",
           description: "Padded changing mat with a basic rectangular design.",
-          dims: [["Size", "70 × 50 cm"], ["Shape", "Rectangular"], ["Back", "Waterproof"]],
+          dims: [["Size", "70 × 50 cm"], ["Shape", "Rectangular"], ["Inside", "Waterproof terry"], ["Closure", "Ribbon of your choice"]],
         },
         'cambiador-dream': {
           name: "Baby Dream changing mat",
           short: "Different shape and interchangeable towel.",
           description: "Changing mat with a different shape and an interchangeable terry towel that comes off with buttons so you can wash it separately.",
-          dims: [["Size", "70 × 50 cm"], ["Detail", "Interchangeable towel"], ["Back", "Waterproof"]],
+          dims: [["Size", "70 × 50 cm"], ["Detail", "Interchangeable towel"], ["Inside", "Waterproof terry"], ["Closure", "Ribbon of your choice"]],
         },
         'cambiador-bloom': {
           name: "Baby Bloom changing mat",
           short: "Ruffled flap and a different shape.",
           description: "Changing mat with a ruffled flap and a different shape.",
-          dims: [["Open size", "60 × 40 cm"], ["Detail", "Ruffled flap"], ["Back", "Waterproof"]],
+          dims: [["Open size", "60 × 40 cm"], ["Detail", "Ruffled flap"], ["Inside", "Waterproof terry"], ["Closure", "Ribbon of your choice"]],
         },
         'funda-essential': {
           name: 'Essential cover', short: 'Classic, with flaps.',

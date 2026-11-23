@@ -16,19 +16,24 @@
   /* ---------------- TELAS ----------------
    * status: 'disponible' | 'ultimos' (últimos metros) | 'agotada'
    */
+  /* Telas de verdad: cada una es una foto de la tela (assets/img/telas/), que se
+   * repite sobre la pieza. tileSize = tamaño de la foto sobre las piezas (más
+   * pequeño = estampado más pequeño). Para añadir una tela: foto cuadrada, de
+   * frente y bien iluminada, guardada en assets/img/telas/ y una línea aquí. */
   const fabrics = [
-    { id: 'vichy-rosa', name: 'Vichy rosa empolvado', status: 'disponible', tone: '#efc9c7' },
-    { id: 'vichy-salvia', name: 'Vichy salvia', status: 'disponible', tone: '#c5d3bf' },
-    { id: 'liberty-floral', name: 'Floral Liberty', status: 'ultimos', tone: '#e7c8bc' },
-    { id: 'lino-natural', name: 'Lino natural', status: 'disponible', tone: '#e4d8c4' },
-    { id: 'muselina-rosa', name: 'Muselina rosa palo', status: 'disponible', tone: '#ecc6c3' },
-    { id: 'topitos-crema', name: 'Topitos crema', status: 'disponible', tone: '#f4ebdd' },
-    { id: 'rayas-azul', name: 'Rayas azul marinero', status: 'disponible', tone: '#c8d6e4' },
-    { id: 'flores-silvestres', name: 'Flores silvestres', status: 'ultimos', tone: '#d6e0d1' },
-    { id: 'seersucker-celeste', name: 'Seersucker celeste', status: 'disponible', tone: '#d2e2ee' },
-    { id: 'cerezas', name: 'Cerezas', status: 'disponible', tone: '#f6e3dd' },
-    { id: 'estrellas-noche', name: 'Estrellas de noche', status: 'ultimos', tone: '#46526a' },
-    { id: 'pana-teja', name: 'Pana teja', status: 'agotada', tone: '#c58f73' },
+    { id: 'muselina-flores-azules', name: 'Muselina flores azules', status: 'disponible', tone: '#ddd6d2', tile: 'assets/img/telas/muselina-flores-azules.jpg', tileSize: 177 },
+    { id: 'vichy-beige', name: 'Vichy beige', status: 'disponible', tone: '#d2af98', tile: 'assets/img/telas/vichy-beige.jpg', tileSize: 181 },
+    { id: 'diente-leon', name: 'Diente de león celeste', status: 'disponible', tone: '#a0a5a6', tile: 'assets/img/telas/diente-leon.jpg', tileSize: 152 },
+    { id: 'flores-frambuesa', name: 'Ramitas frambuesa', status: 'disponible', tone: '#c07167', tile: 'assets/img/telas/flores-frambuesa.jpg', tileSize: 126 },
+    { id: 'florecitas-rosa', name: 'Florecitas rosa', status: 'disponible', tone: '#e5b099', tile: 'assets/img/telas/florecitas-rosa.jpg', tileSize: 184 },
+    { id: 'escamas-frambuesa', name: 'Escamas frambuesa', status: 'disponible', tone: '#ab615f', tile: 'assets/img/telas/escamas-frambuesa.jpg', tileSize: 169 },
+    { id: 'flores-rosa-claro', name: 'Flores rosa claro', status: 'disponible', tone: '#dabbb6', tile: 'assets/img/telas/flores-rosa-claro.jpg', tileSize: 149 },
+    { id: 'muselina-azul', name: 'Muselina azul', status: 'disponible', tone: '#818e97', tile: 'assets/img/telas/muselina-azul.jpg', tileSize: 250 },
+    { id: 'geometrico-salvia', name: 'Geométrico salvia', status: 'disponible', tone: '#7e7359', tile: 'assets/img/telas/geometrico-salvia.jpg', tileSize: 143 },
+    { id: 'floral-verde', name: 'Floral verde', status: 'disponible', tone: '#a3927e', tile: 'assets/img/telas/floral-verde.jpg', tileSize: 155 },
+    { id: 'azul-marino', name: 'Loneta azul marino', status: 'disponible', tone: '#2e376d', tile: 'assets/img/telas/azul-marino.jpg', tileSize: 129 },
+    { id: 'muselina-crema', name: 'Muselina crema', status: 'disponible', tone: '#e8e0d9', tile: 'assets/img/telas/muselina-crema.jpg', tileSize: 109 },
+    { id: 'lino-azul', name: 'Lino azul grisáceo', status: 'disponible', tone: '#758288', tile: 'assets/img/telas/lino-azul.jpg', tileSize: 224 },
   ];
 
   const threadColors = [
@@ -42,12 +47,48 @@
   ];
 
   const embroideryFonts = [
-    { id: 'script', name: 'A mano', css: "'Great Vibes', cursive", scale: 1.25 },
-    { id: 'serif', name: 'Clásica', css: "'Cormorant Garamond', serif", scale: 1 },
-    { id: 'round', name: 'Redondeada', css: "'Quicksand', sans-serif", scale: 0.85 },
+    /* La vista previa del bordado usa Comic Sans (o Comic Neue si el dispositivo no la tiene) */
+    { id: 'script', name: 'A mano', css: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive", scale: 0.82 },
+    { id: 'serif', name: 'A mano', css: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive", scale: 0.82 },
+    { id: 'round', name: 'A mano', css: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive", scale: 0.82 },
   ];
 
-  /* Cintas para colgar / cerrar (cruces y saquito de arras) */
+  /* Colores de rizo (toallas, babitas, cambiadores), bies y cremalleras */
+  const towelColors = [
+    { id: 'blanco', name: 'Blanco', hex: '#f8f6f1' },
+    { id: 'crudo', name: 'Crudo', hex: '#ece3d2' },
+    { id: 'beige', name: 'Beige', hex: '#d8c3a6' },
+    { id: 'rosa', name: 'Rosa empolvado', hex: '#e5c0bb' },
+    { id: 'salvia', name: 'Verde salvia', hex: '#a9b9a0' },
+    { id: 'celeste', name: 'Azul bebé', hex: '#bccfe2' },
+    { id: 'gris', name: 'Gris perla', hex: '#c4c1bb' },
+    { id: 'marino', name: 'Azul marino', hex: '#34405e' },
+  ];
+  const biasColors = [
+    { id: 'blanco', name: 'Blanco', hex: '#f8f6f1' },
+    { id: 'crudo', name: 'Crudo', hex: '#ece3d2' },
+    { id: 'mostaza', name: 'Mostaza', hex: '#d6a032' },
+    { id: 'rosa', name: 'Rosa', hex: '#e1aaa6' },
+    { id: 'salvia', name: 'Salvia', hex: '#93a98d' },
+    { id: 'celeste', name: 'Celeste', hex: '#a9c3de' },
+    { id: 'marino', name: 'Marino', hex: '#34405e' },
+    { id: 'terracota', name: 'Terracota', hex: '#c27a5c' },
+  ];
+  const zipperColors = [
+    { id: 'blanco', name: 'Blanco', hex: '#f6f4ef' },
+    { id: 'crudo', name: 'Crudo', hex: '#e9dfcb' },
+    { id: 'beige', name: 'Beige', hex: '#d3bb98' },
+    { id: 'rosa', name: 'Rosa', hex: '#e1aaa6' },
+    { id: 'salvia', name: 'Salvia', hex: '#93a98d' },
+    { id: 'azul', name: 'Azul', hex: '#7f9cc0' },
+    { id: 'negro', name: 'Negro', hex: '#2a2626' },
+  ];
+  const zipPullers = [
+    { id: 'dorado', name: 'Dorado', hex: '#c9a25c' },
+    { id: 'plata', name: 'Plata', hex: '#b9bcc0' },
+  ];
+
+  /* Cintas (para cerrar, atar o colgar): terciopelo, raso o cinta espiga */
   const ribbons = {
     raso: [
       { id: 'blanco', name: 'Blanco', hex: '#fbf9f4' },
@@ -64,6 +105,14 @@
       { id: 'marino', name: 'Azul marino', hex: '#2d3b57' },
       { id: 'burdeos', name: 'Burdeos', hex: '#6d2a35' },
       { id: 'gris', name: 'Gris perla', hex: '#b8b5ae' },
+    ],
+    espiga: [
+      { id: 'crudo', name: 'Crudo', hex: '#ebe1cc' },
+      { id: 'beige', name: 'Beige', hex: '#d2b993' },
+      { id: 'rosa', name: 'Rosa', hex: '#deb0aa' },
+      { id: 'salvia', name: 'Salvia', hex: '#9fb196' },
+      { id: 'azul', name: 'Azul', hex: '#94aecb' },
+      { id: 'mostaza', name: 'Mostaza', hex: '#cf9c3c' },
     ],
   };
 
@@ -98,7 +147,7 @@
       name: 'Woman',
       tagline: 'Para vestir los días especiales.',
       intro:
-        'Chalecos, fajines y bolsitos a juego, cosidos a mano para bodas, comuniones y celebraciones.',
+        'Bolsos, neceseres y accesorios pensados para acompañarte en tu día a día, en tus viajes y en esos pequeños momentos especiales. Piezas hechas a mano, con detalles únicos y la posibilidad de personalizarlas a tu gusto.',
       lines: [
         { id: 'chalecos', name: 'Chalecos', desc: 'Un básico con mucho estilo. Nuevo modelo muy pronto.' },
         { id: 'fajines', name: 'Fajines', desc: 'El toque que transforma cualquier vestido.' },
@@ -153,6 +202,7 @@
     /* ===== MUM & BEAUTY ===== */
     {
       id: 'essential-neceser-carro',
+      zipper: true, ruffle: 'optional',
       collection: 'mum-beauty', line: 'essential',
       name: 'Neceser mamá',
       short: 'Los imprescindibles del día a día, en cualquier bolso.',
@@ -162,11 +212,12 @@
       dims: [['Medidas', '22 × 15 × 8 cm'], ['Uso', 'Dentro de cualquier bolso o bolsa del carrito'], ['Cierre', 'Cremallera'], ['Interior', 'Acolchado']],
       shape: { type: 'pouch', w: 220, h: 150 },
       description: 'Neceser acolchado pensado para llevarlo dentro de cualquier bolso o de la bolsa del carrito, sin necesidad de cargar con otro bolso. Cabe justo lo imprescindible del día a día: cartera, llaves, móvil, crema, chupete y un par de pañales.',
-      art: { src: 'assets/img/articulos/essential-neceser-carro.jpg', w: 764, h: 1000, mask: true },
+      art: { src: 'assets/img/articulos/essential-neceser-carro.jpg', w: 764, h: 1000, mask: true, tints: ['zip'] },
       embroidery: false,
     },
     {
       id: 'hairgo-dyson',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }], zipper: true, ruffle: 'optional',
       collection: 'mum-beauty', line: 'hair-go',
       name: 'Funda para secador',
       short: 'Tipo Dyson: alargada y acolchada.',
@@ -176,11 +227,12 @@
       dims: [['Medidas', '32 × 14 × 12 cm'], ['Para', 'Secadores tipo Dyson'], ['Interior', 'Acolchado protector'], ['Cierre', 'Cremallera'], ['Extra', 'Asa lateral']],
       shape: { type: 'pouch', w: 320, h: 130, handle: true },
       description: 'Funda alargada y acolchada pensada para secadores tipo Dyson. Lo protege de golpes en la maleta y lo guarda junto a sus boquillas. Con asa lateral para llevarla cómodamente.',
-      art: { src: 'assets/img/articulos/hairgo-dyson.jpg', w: 758, h: 1000, mask: true, faces: [{ m: [1, -.25, 0, 1] }] },
+      art: { src: 'assets/img/articulos/hairgo-dyson.jpg', w: 758, h: 1000, mask: true, mask2: true, faces: [{ m: [1, -.25, 0, 1] }] },
       embroidery: false,
     },
     {
       id: 'hairgo-planchas',
+      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante' }],
       collection: 'mum-beauty', line: 'hair-go',
       name: 'Funda para plancha de pelo',
       short: 'Tipo sobre, acolchada y con volantes.',
@@ -195,6 +247,7 @@
     },
     {
       id: 'beauty-cuadrado',
+      zipper: true, ruffle: 'optional',
       collection: 'mum-beauty', line: 'beauty',
       name: 'Neceser de maquillaje',
       short: 'Amplio y acolchado, para todo tu maquillaje.',
@@ -209,6 +262,7 @@
     },
     {
       id: 'mumsbag-weekend',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'bolsillo', label: 'Tela del bolsillo' }], zipper: true,
       collection: 'mum-beauty', line: 'mums-bag',
       name: 'Bolsa de fin de semana',
       short: 'Con bolsillo exterior y asas largas.',
@@ -218,11 +272,12 @@
       dims: [['Medidas', '50 × 30 × 25 cm'], ['Asas', 'Largas (al hombro)'], ['Bolsillos', '1 exterior'], ['Base', 'Reforzada']],
       shape: { type: 'bag', w: 300, h: 190, handles: 'long', pockets: 'exterior' },
       description: 'Bolsa amplia con bolsillo exterior y asas largas para llevarla al hombro. Perfecta para escapadas de fin de semana.',
-      art: { src: 'assets/img/articulos/mumsbag-weekend.jpg', w: 649, h: 726, mask: true, faces: [{ m: [1, 0, 0, 1] }, { clip: [[0, 40], [232, 40], [232, 580], [0, 580]], m: [.6, .06, 0, 1], o: [30, 90] }] },
+      art: { src: 'assets/img/articulos/mumsbag-weekend.jpg', w: 649, h: 726, mask: true, mask2: true, faces: [{ m: [1, 0, 0, 1] }, { clip: [[0, 40], [232, 40], [232, 580], [0, 580]], m: [.6, .06, 0, 1], o: [30, 90] }] },
       embroidery: false,
     },
     {
       id: 'mumsbag-hospital',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'bolsillo', label: 'Tela de los bolsillos' }], zipper: true,
       collection: 'mum-beauty', line: 'mums-bag',
       name: 'Bolsa para hospital o viaje del bebé',
       short: 'Rectangular, con dos bolsillos exteriores.',
@@ -232,13 +287,14 @@
       dims: [['Medidas', '45 × 30 × 20 cm'], ['Forma', 'Rectangular'], ['Bolsillos', '2 exteriores, de lado a lado'], ['Cierre', 'Cremallera superior']],
       shape: { type: 'bag', w: 270, h: 180, handles: 'short', pockets: 'exterior' },
       description: 'Bolsa de diseño rectangular con dos bolsillos exteriores de lado a lado, para tenerlo todo a mano el gran día: ropita, pañales y documentos.',
-      art: { src: 'assets/img/articulos/mumsbag-hospital.jpg', w: 945, h: 1000, mask: true },
+      art: { src: 'assets/img/articulos/mumsbag-hospital.jpg', w: 945, h: 1000, mask: true, mask2: true },
       embroidery: false,
     },
 
     /* ===== WOMAN ===== */
     {
       id: 'woman-chaleco',
+      ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'woman', line: 'chalecos',
       name: 'Chaleco Detallarte',
       short: 'Acolchado, con lazos para cerrar.',
@@ -254,6 +310,7 @@
     },
     {
       id: 'woman-fajin',
+      ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'woman', line: 'fajines',
       name: 'Fajín',
       short: 'Para bodas, comuniones y celebraciones.',
@@ -282,6 +339,7 @@
     /* ===== BABY ===== */
     {
       id: 'calm-neceser',
+      zipper: true, ruffle: 'optional',
       collection: 'baby', line: 'baby-calm',
       name: 'Neceser básico para el bebé',
       short: 'Básico, para los esenciales del bebé.',
@@ -293,6 +351,7 @@
     },
     {
       id: 'calm-saco',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'baby', line: 'baby-calm',
       name: 'Saco de capazo básico',
       short: 'Básico, con lazos para cerrar.',
@@ -308,6 +367,7 @@
     },
     {
       id: 'calm-bolso',
+      zipper: true,
       collection: 'baby', line: 'baby-calm',
       name: 'Bolso para carro básico',
       short: 'Básico, con bolsillos interiores.',
@@ -319,6 +379,7 @@
     },
     {
       id: 'bloom-neceser',
+      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante' }], zipper: true,
       collection: 'baby', line: 'baby-bloom',
       name: 'Neceser plano con volantes',
       short: 'Plano, con un volante delicado.',
@@ -330,6 +391,7 @@
     },
     {
       id: 'bloom-saco',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }, { id: 'volante', label: 'Tela del volante' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'baby', line: 'baby-bloom',
       name: 'Saco de capazo con volantes',
       short: 'Como el Calm, con volantes.',
@@ -342,6 +404,7 @@
     },
     {
       id: 'bloom-bolso',
+      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante y los lazos' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'baby', line: 'baby-bloom',
       name: 'Bolso para carro con volantes y lazos',
       short: 'Elegante, con bolsillos solo interiores.',
@@ -350,11 +413,12 @@
       dims: [['Medidas', '40 × 30 × 12 cm'], ['Detalle', 'Volantes'], ['Enganche', 'Lazos'], ['Bolsillos', 'Solo interiores']],
       shape: { type: 'bag', w: 240, h: 180, handles: 'stroller', ruffle: true },
       isNew: true,
-      art: { src: 'assets/img/articulos/bloom-bolso.jpg', w: 806, h: 842, mask: true },
+      art: { src: 'assets/img/articulos/bloom-bolso.jpg', w: 806, h: 842, mask: true, mask2: true },
       embroidery: false,
     },
     {
       id: 'dream-neceser',
+      zipper: true, ruffle: 'optional',
       collection: 'baby', line: 'baby-dream',
       name: 'Neceser grande para pañales y toallitas',
       short: 'Grande, para pañales, toallitas y más.',
@@ -362,11 +426,12 @@
       price: 32,
       dims: [['Medidas', '30 × 20 × 15 cm'], ['Para', 'Pañales, toallitas y cremas'], ['Cierre', 'Cremallera']],
       shape: { type: 'pouch', w: 280, h: 180 },
-      art: { src: 'assets/img/articulos/dream-neceser.jpg', w: 757, h: 764, mask: true, faces: [{ m: [1, .3, 0, 1], o: [0, 150] }, { clip: [[600, 290], [760, 140], [760, 700], [600, 720]], m: [.45, -.58, 0, 1], o: [600, 325] }, { clip: [[0, 145], [190, 40], [760, 135], [605, 305]], m: [1, .29, .45, -.21], o: [0, 150] }] },
+      art: { src: 'assets/img/articulos/dream-neceser.jpg', w: 757, h: 764, mask: true, tints: ['zip'], faces: [{ m: [1, .3, 0, 1], o: [0, 150] }, { clip: [[600, 290], [760, 140], [760, 700], [600, 720]], m: [.45, -.58, 0, 1], o: [600, 325] }, { clip: [[0, 145], [190, 40], [760, 135], [605, 305]], m: [1, .29, .45, -.21], o: [0, 150] }] },
       embroidery: false,
     },
     {
       id: 'dream-saco',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }],
       collection: 'baby', line: 'baby-dream',
       name: 'Saco de capazo con capucha',
       short: 'Capucha que se pone y se quita con botones.',
@@ -379,6 +444,7 @@
     },
     {
       id: 'dream-bolso',
+      zipper: true,
       collection: 'baby', line: 'baby-dream',
       name: 'Bolso para carro con bolsillos exteriores',
       short: 'Bolsillos laterales con goma y bolsillos interiores.',
@@ -393,6 +459,7 @@
     /* ===== EXTRAS ===== */
     {
       id: 'toalla-cloud',
+      slots: [{ id: 'capucha', label: 'Tela de la capucha' }], towel: true, bias: true,
       collection: 'extras', line: 'toallas',
       name: 'Toalla Baby Cloud',
       short: 'Con capucha y bies.',
@@ -401,11 +468,12 @@
       dims: [['Medidas', '80 × 80 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Capucha y bies']],
       shape: { type: 'towel', hood: true },
       charms: false,
-      art: { src: 'assets/img/articulos/toalla-cloud.jpg', w: 391, h: 858, mask: true, emb: { x: 168, y: 150, size: 34, maxW: 100, rot: 0 } },
+      art: { src: 'assets/img/articulos/toalla-cloud.jpg', w: 391, h: 858, mask: true, tints: ['towel', 'bias'], emb: { x: 168, y: 150, size: 34, maxW: 100, rot: 0 } },
       embroidery: 'initials',
     },
     {
       id: 'toalla-essential',
+      slots: [], towel: true, bias: true,
       collection: 'extras', line: 'toallas',
       name: 'Toalla Baby Essential',
       short: 'Básica, sin capucha.',
@@ -414,10 +482,11 @@
       dims: [['Medidas', '70 × 70 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Sin capucha']],
       shape: { type: 'towel', bias: true },
       charms: false,
-      embroidery: 'initials',
+      embroidery: false,
     },
     {
       id: 'babita-essential',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }], towel: true,
       collection: 'extras', line: 'babitas',
       name: 'Babitas Baby Essential',
       short: 'De hombro, diseño rectangular.',
@@ -430,6 +499,7 @@
     },
     {
       id: 'babita-bloom',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }], towel: true,
       collection: 'extras', line: 'babitas',
       name: 'Babitas Baby Bloom',
       short: 'De hombro, con forma de cacahuete.',
@@ -438,24 +508,26 @@
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', peanut: true },
       charms: false,
-      art: { src: 'assets/img/articulos/babita-bloom.jpg', w: 727, h: 738, mask: true },
+      art: { src: 'assets/img/articulos/babita-bloom.jpg', w: 727, h: 738, mask: true, tints: ['towel'] },
       embroidery: false,
     },
     {
       id: 'saquito-essential',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'segunda', label: 'Tela de abajo y del fruncido' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'extras', line: 'saquitos',
       name: 'Saquito Baby Essential',
       short: 'Básico, con cuerdecita para cerrar.',
-      description: 'Saquito básico de una sola tela, con cuerdecita para cerrar.',
+      description: 'Saquito de dos telas combinadas, con cinta para cerrarlo.',
       price: 12,
-      dims: [['Medidas', '25 × 30 cm'], ['Cierre', 'Cuerdecita'], ['Telas', 'Una sola tela']],
+      dims: [['Medidas', '25 × 30 cm'], ['Cierre', 'Cuerdecita'], ['Telas', 'Dos combinadas']],
       shape: { type: 'sack' },
       charms: false,
-      art: { src: 'assets/img/articulos/saquito-essential.jpg', w: 767, h: 841, mask: true, emb: { x: 430, y: 525, size: 58, maxW: 280, rot: -3 } },
+      art: { src: 'assets/img/articulos/saquito-essential.jpg', w: 767, h: 841, mask: true, mask2: true, tints: ['ribbon'], emb: { x: 430, y: 525, size: 58, maxW: 280, rot: -3 } },
       embroidery: 'initials',
     },
     {
       id: 'saquito-dream',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'solapa', label: 'Tela de la solapa' }],
       collection: 'extras', line: 'saquitos',
       name: 'Saquito Baby Dream',
       short: 'Con solapa, combinando dos telas.',
@@ -463,13 +535,13 @@
       price: 15,
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Solapa con broches'], ['Telas', 'Dos combinadas']],
       shape: { type: 'envelope', twoTone: true },
-      fabrics: 2,
       charms: false,
       art: { src: 'assets/img/articulos/saquito-dream.jpg', w: 773, h: 731, mask: true, mask2: true, emb: { x: 394, y: 470, size: 62, maxW: 300, rot: 0 } },
       embroidery: 'initials',
     },
     {
       id: 'saquito-bloom',
+      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante' }],
       collection: 'extras', line: 'saquitos',
       name: 'Saquito Baby Bloom',
       short: 'Con solapa y volantes en la solapa.',
@@ -483,36 +555,39 @@
     },
     {
       id: 'cambiador-essential',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Essential',
       short: 'Diseño básico rectangular.',
       description: 'Cambiador acolchado de diseño básico rectangular.',
       price: 28,
-      dims: [['Medidas', '70 × 50 cm'], ['Forma', 'Rectangular'], ['Reverso', 'Impermeable']],
+      dims: [['Medidas', '70 × 50 cm'], ['Forma', 'Rectangular'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer' },
       charms: false,
       embroidery: false,
     },
     {
       id: 'cambiador-dream',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }], towel: true, ribbon: ['terciopelo', 'raso', 'espiga'], notesHint: 'Puedes personalizarlo con algún detalle: cuéntanoslo en las notas y lo hablamos por WhatsApp o email.',
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Dream',
       short: 'Forma diferente y toalla intercambiable.',
       description: 'Cambiador de forma diferente con toalla de rizo intercambiable, que se quita con botones para lavarla por separado.',
       price: 36,
-      dims: [['Medidas', '70 × 50 cm'], ['Detalle', 'Toalla intercambiable'], ['Reverso', 'Impermeable']],
+      dims: [['Medidas', '70 × 50 cm'], ['Detalle', 'Toalla intercambiable'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer', towel: true },
       charms: false,
       embroidery: false,
     },
     {
       id: 'cambiador-bloom',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'volante', label: 'Tela del volante' }], ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Bloom',
       short: 'Volantes en la solapa y forma diferente.',
       description: 'Cambiador con volantes en la solapa y una forma diferente.',
       price: 42,
-      dims: [['Medidas abierto', '60 × 40 cm'], ['Detalle', 'Volantes en la solapa'], ['Reverso', 'Impermeable']],
+      dims: [['Medidas abierto', '60 × 40 cm'], ['Detalle', 'Volantes en la solapa'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer', portable: true, ruffle: true },
       charms: false,
       embroidery: false,
@@ -521,6 +596,7 @@
     /* ===== SPECIAL ===== */
     {
       id: 'funda-essential',
+      ruffle: 'optional',
       collection: 'special', line: 'fundas',
       name: 'Funda Essential',
       short: 'Básica con solapa.',
@@ -534,6 +610,7 @@
     },
     {
       id: 'funda-soul',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'bolsillo', label: 'Tela del bolsillo' }], ribbon: ['terciopelo', 'raso', 'espiga'], ruffle: 'optional',
       collection: 'special', line: 'fundas',
       name: 'Funda Soul',
       short: 'Bolsillo exterior y cierre de clip o lazo.',
@@ -542,11 +619,12 @@
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Bolsillo exterior'], ['Cierre', 'Clip o lazo']],
       shape: { type: 'book', pocket: true, bow: true },
       charms: false,
-      art: { src: 'assets/img/articulos/funda-soul.jpg', w: 667, h: 1000, mask: true, faces: [{ m: [1, .08, 0, 1] }] },
+      art: { src: 'assets/img/articulos/funda-soul.jpg', w: 667, h: 1000, mask: true, mask2: true, tints: ['ribbon'], faces: [{ m: [1, .08, 0, 1] }] },
       embroidery: false,
     },
     {
       id: 'funda-grace',
+      ruffle: 'optional',
       collection: 'special', line: 'fundas',
       name: 'Funda Grace',
       short: 'Con compartimentos.',
@@ -568,7 +646,7 @@
       shape: { type: 'cross', large: true },
       charms: false,
       noPreview: true,
-      ribbon: ['terciopelo', 'raso'],
+      ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-grande.jpg', w: 604, h: 830 },
       embroidery: 'flat', embPrice: 5, embMax: 20,
     },
@@ -584,7 +662,7 @@
       shape: { type: 'cross' },
       charms: false,
       noPreview: true,
-      ribbon: ['raso'],
+      ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-bautizo.jpg', w: 606, h: 737 },
       embroidery: 'flat', embPrice: 15, embMax: 160,
     },
@@ -620,7 +698,7 @@
       embLabel: 'Iniciales',
       embPlaceholder: 'Ej. J & B',
       embSample: 'J & B',
-      noPreview: true, maxThreads: 3, ribbon: ['raso'],
+      noPreview: true, maxThreads: 3, ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/saquito-arras.jpg', w: 900, h: 1200 },
       embroidery: 'custom',
     },
@@ -644,5 +722,5 @@
     },
   ];
 
-  window.DETALLARTE_DATA = { fabrics, threadColors, embroideryFonts, ribbons, charms, collections, products };
+  window.DETALLARTE_DATA = { fabrics, threadColors, embroideryFonts, ribbons, towelColors, biasColors, zipperColors, zipPullers, charms, collections, products };
 })();
