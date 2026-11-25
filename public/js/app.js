@@ -54,7 +54,7 @@
     DATA.charms.forEach((x) => pick(x, ['name'], named(D.charms, x.id)));
     DATA.threadColors.forEach((x) => pick(x, ['name'], named(D.threads, x.id)));
     DATA.embroideryFonts.forEach((x) => pick(x, ['name'], named(D.fonts, x.id)));
-    [[DATA.towelColors, D.towels], [DATA.biasColors, D.bias], [DATA.zipperColors, D.zippers], [DATA.zipPullers, D.pullers]].forEach(([list, map]) => list.forEach((x) => pick(x, ['name'], named(map, x.id))));
+    [[DATA.handleColors, D.handles], [DATA.towelColors, D.towels], [DATA.biasColors, D.bias], [DATA.zipperColors, D.zippers], [DATA.zipPullers, D.pullers]].forEach(([list, map]) => list.forEach((x) => pick(x, ['name'], named(map, x.id))));
     Object.entries(DATA.ribbons).forEach(([m, list]) => list.forEach((x) => pick(x, ['name'], named((D.ribbons || {})[m], x.id))));
   }
   /** Ejecuta fn con otro idioma (p. ej. el email al taller, siempre en español). */
@@ -536,6 +536,7 @@
       p.towel && { key: 'towel', list: DATA.towelColors, label: 'Color de la toalla' },
       p.bias && { key: 'bias', list: DATA.biasColors, label: 'Color del bies' },
       p.zipper && { key: 'zip', list: DATA.zipperColors, label: 'Color de la cremallera' },
+      p.handles && { key: 'handles', list: DATA.handleColors, label: 'Color de las asas' },
       p.zipper && { key: 'puller', list: DATA.zipPullers, label: 'Cursor de la cremallera' },
     ].filter(Boolean);
     OPTS.forEach((o) => { if (!st.opts[o.key] || !byId(o.list, st.opts[o.key])) st.opts[o.key] = o.list[0].id; });
@@ -712,7 +713,7 @@
         : st.view === 'foto' && model
         ? `<img class="photo preview-photo" src="${esc(model.photo)}" alt="${esc(p.name)} · ${esc(t(model.name))}">`
         : st.view === 'foto'
-        ? Art.photo(p, { ...cfg, fabrics: cfg.fabrics.map((f, i) => (st.pick[i] ? f : null)) }, { label: t('Vista previa: {name}', { name: p.name }), fit: 'xMidYMid meet' })
+        ? Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })
         : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
       const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? t('Elige una tela y la verás en la pieza') : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
       OPTS.forEach((o) => { const el = $(`[data-opt-name="${o.key}"]`, root); if (el) el.textContent = optName(o.list, st.opts[o.key]); });
@@ -983,7 +984,7 @@
       fabrics: it.fabrics, embroidery: it.embroidery && p.embroidery === 'custom' ? null : it.embroidery,
       charms: (it.charms || []).map((c) => byId(DATA.charms, c)),
       slots: p.fixedFabric ? [] : slotsOf(p, it.ruffle).map((x) => x.id), ruffleOn: !!it.ruffle, model: it.model, puller: o.puller,
-      tints: { ribbon: rb && rb.hex, towel: hex(DATA.towelColors, o.towel), bias: hex(DATA.biasColors, o.bias), zip: hex(DATA.zipperColors, o.zip) },
+      tints: { ribbon: rb && rb.hex, towel: hex(DATA.towelColors, o.towel), bias: hex(DATA.biasColors, o.bias), zip: hex(DATA.zipperColors, o.zip), handles: hex(DATA.handleColors, o.handles) },
     };
   }
 
@@ -998,6 +999,7 @@
     const o = it.opts || {};
     if (p.towel && o.towel) out.push([t('Color de la toalla'), optName(DATA.towelColors, o.towel)]);
     if (p.bias && o.bias) out.push([t('Color del bies'), optName(DATA.biasColors, o.bias)]);
+    if (p.handles && o.handles) out.push([t('Color de las asas'), optName(DATA.handleColors, o.handles)]);
     if (p.zipper && o.zip) out.push([t('Cremallera'), `${optName(DATA.zipperColors, o.zip)} · ${t('cursor')} ${optName(DATA.zipPullers, o.puller).toLowerCase()}`]);
     if (p.embroidery === 'custom' && it.embroidery && it.embroidery.text) {
       out.push([t('Bordado personalizado'), it.embroidery.text.replace(/\n+/g, ' / ')]);

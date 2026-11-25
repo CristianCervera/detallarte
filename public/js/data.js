@@ -83,6 +83,17 @@
     { id: 'azul', name: 'Azul', hex: '#7f9cc0' },
     { id: 'negro', name: 'Negro', hex: '#2a2626' },
   ];
+  /* Asas de los bolsos de carro */
+  const handleColors = [
+    { id: 'beige', name: 'Beige', hex: '#d3bb98' },
+    { id: 'crudo', name: 'Crudo', hex: '#e9dfcb' },
+    { id: 'rosa', name: 'Rosa', hex: '#deaaa4' },
+    { id: 'salvia', name: 'Salvia', hex: '#9fb196' },
+    { id: 'verde', name: 'Verde botella', hex: '#2f5a43' },
+    { id: 'azul', name: 'Azul', hex: '#7f9cc0' },
+    { id: 'marino', name: 'Marino', hex: '#34405e' },
+    { id: 'negro', name: 'Negro', hex: '#2a2626' },
+  ];
   const zipPullers = [
     { id: 'dorado', name: 'Dorado', hex: '#c9a25c' },
     { id: 'plata', name: 'Plata', hex: '#b9bcc0' },
@@ -293,7 +304,7 @@
     /* ===== WOMAN ===== */
     {
       id: 'woman-chaleco',
-     
+      bias: true, ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'woman', line: 'chalecos',
       name: 'Chaleco Detallarte',
       short: 'Acolchado, con lazos para cerrar.',
@@ -309,6 +320,7 @@
     },
     {
       id: 'woman-fajin',
+      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'segunda', label: 'Tela del remate' }],
       ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'woman', line: 'fajines',
       name: 'Fajín',
@@ -358,7 +370,7 @@
     },
     {
       id: 'calm-bolso',
-      zipper: true,
+      zipper: true, handles: true,
       collection: 'baby', line: 'baby-calm',
       name: 'Bolso para carro básico',
       short: 'Básico, con bolsillos interiores.',
@@ -435,7 +447,7 @@
     },
     {
       id: 'dream-bolso',
-      zipper: true,
+      zipper: true, handles: true,
       collection: 'baby', line: 'baby-dream',
       name: 'Bolso para carro con bolsillos exteriores',
       short: 'Bolsillos laterales con goma y bolsillos interiores.',
@@ -532,16 +544,16 @@
     },
     {
       id: 'saquito-bloom',
-      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante' }],
+      slots: [{ id: 'tela', label: 'Tela del saquito' }, { id: 'solapa', label: 'Tela de la solapa y el volante' }],
       collection: 'extras', line: 'saquitos',
       name: 'Saquito Baby Bloom',
       short: 'Con solapa y volantes en la solapa.',
-      description: 'Saquito de una sola tela con solapa rematada con volantes.',
+      description: 'Saquito para las mudas con solapa rematada con volantes y cierre de broches. Eliges la tela del saquito y la de la solapa con el volante.',
       price: 14,
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Volantes en la solapa'], ['Cierre', 'Solapa']],
       shape: { type: 'envelope', ruffle: true },
-      fabrics: 1,
       charms: false,
+      art: { src: 'assets/img/productos/saquito-bloom.jpg', w: 1000, h: 945 },
       embroidery: 'initials',
     },
     {
@@ -594,7 +606,7 @@
       description: 'Funda de tela para libro o misal con solapas interiores.',
       price: 22,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Solapa interior'], ['Interior', 'Entretela']],
-      shape: { type: 'book' },
+      shape: { type: 'book', flap: true },
       charms: false,
       art: { src: 'assets/img/articulos/funda-essential.jpg', w: 1000, h: 993, mask: true, faces: [{ m: [.978, .214, -.214, .978] }] },
       embroidery: false,
@@ -711,5 +723,5 @@
     },
   ];
 
-  window.DETALLARTE_DATA = { fabrics, threadColors, embroideryFonts, ribbons, towelColors, biasColors, zipperColors, zipPullers, charms, collections, products };
+  window.DETALLARTE_DATA = { fabrics, threadColors, embroideryFonts, ribbons, towelColors, biasColors, zipperColors, zipPullers, handleColors, charms, collections, products };
 })();

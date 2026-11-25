@@ -9,6 +9,10 @@
  */
 window.DETALLARTE_I18N = {
   ui: {
+    "Color de las asas": "Handle colour",
+    "Tela del remate": "End panel fabric",
+    "Tela del saquito": "Bag fabric",
+    "Tela de la solapa y el volante": "Flap and ruffle fabric",
     /* --- Rectificaciones (nov. 2026, 4) --- */
     "Pide tu idea": "Request your own idea",
     "Cuéntanos lo que imaginas": "Tell us what you have in mind",
@@ -491,6 +495,7 @@ window.DETALLARTE_I18N = {
       bias: { blanco: 'White', crudo: 'Ecru', mostaza: 'Mustard', rosa: 'Pink', salvia: 'Sage', celeste: 'Sky blue', marino: 'Navy', terracota: 'Terracotta' },
       zippers: { blanco: 'White', crudo: 'Ecru', beige: 'Beige', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', negro: 'Black' },
       pullers: { dorado: 'Gold', plata: 'Silver' },
+      handles: { beige: 'Beige', crudo: 'Ecru', rosa: 'Pink', salvia: 'Sage', verde: 'Bottle green', azul: 'Blue', marino: 'Navy', negro: 'Black' },
       threads: { blanco: 'White', crudo: 'Ecru', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', dorado: 'Gold', chocolate: 'Chocolate' },
       fonts: { script: 'By hand', serif: 'Classic', round: 'Rounded' },
       ribbons: {
@@ -644,7 +649,7 @@ window.DETALLARTE_I18N = {
         'saquito-bloom': {
           name: "Baby Bloom bag",
           short: "With a ruffled flap.",
-          description: "Single-fabric bag with a flap finished with ruffles.",
+          description: "Bag for spare clothes with a ruffled flap and snap fastening. You choose the bag fabric and the flap and ruffle fabric.",
           dims: [["Size", "25 × 30 cm"], ["Detail", "Ruffled flap"], ["Closure", "Flap"]],
         },
         'cambiador-essential': {
