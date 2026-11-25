@@ -56,7 +56,7 @@ window.DETALLARTE_CONFIG = {
   photos: {
     taller: 'assets/img/productos/saquito-arras.jpg',
     telas: '',
-    'mum-beauty': 'assets/img/colecciones/mum-beauty.jpg',
+    'mum-beauty': 'assets/img/colecciones/mum-beauty-linea.jpg',
     woman: 'assets/img/colecciones/woman-linea.jpg',
     baby: 'assets/img/colecciones/baby.jpg',
     extras: 'assets/img/colecciones/extras.jpg',

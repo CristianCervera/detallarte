@@ -223,6 +223,7 @@
     openModal(`<h2 id="modal-title">${t('Colecciones')}</h2>
       <ul class="more-list">${DATA.collections.map((c) => `<li><a href="#/coleccion/${c.id}" data-close><span class="more-img">${collImg(c.id, 160, 160)}</span><span><strong>${esc(c.name)}</strong><small>${esc(c.tagline)}</small></span>${icon('arrow')}</a></li>`).join('')}
         <li><a href="#/?s=club" data-close><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>Club Detallarte</strong><small>${t('{pct} % en packs en vez del {base} %', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</small></span>${icon('arrow')}</a></li>
+        <li><button type="button" class="more-idea" data-idea><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>${t('Pide tu idea')}</strong><small>${t('Cuéntanos lo que imaginas')}</small></span>${icon('arrow')}</button></li>
         <li><a href="#/encargo" data-close><span class="more-img more-ico">${icon('bag')}</span><span><strong>${t('Mi encargo')}</strong><small>${t('{n} piezas', { n: pack.count() })}</small></span>${icon('arrow')}</a></li></ul>`, 'sheet');
   }
 
@@ -338,13 +339,24 @@
         <p class="aura-kicker">${t('Diseño propio · Hecho a mano')}</p>
         <h1 id="aura-title" class="aura-logo"><img src="assets/logo-detallarte.png" alt="Detallarte Handmade" width="668" height="600" fetchpriority="high"></h1>
         <p class="aura-sub">${t('Complementos, accesorios y detalles personalizados para mujeres, mamás, bebés y ocasiones especiales.')}</p>
-        <a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a>
+        <div class="aura-actions"><a class="btn" href="#/?s=colecciones">${t('Ver colecciones')}</a><button type="button" class="btn btn-ghost" data-idea>${t('Pide tu idea')}</button></div>
       </div>
     </section>
 
     <section class="arches-sec" id="colecciones" aria-labelledby="arches-title">
       <h2 id="arches-title" class="arches-title">${t('Nuestras colecciones')}</h2>
       <div class="arches">${arches}</div>
+    </section>
+
+    <section class="container section-sm idea-sec" id="idea">
+      <div class="idea-box reveal">
+        <span class="idea-ico" aria-hidden="true">${icon('sparkle')}</span>
+        <div>
+          <h2>${t('¿Tienes una idea propia?')}</h2>
+          <p>${t('Además de personalizar nuestras piezas, puedes pedirnos algo que hayas imaginado tú. Cuéntanos qué quieres y lo valoramos para decirte si es posible.')}</p>
+        </div>
+        <button type="button" class="btn" data-idea>${t('Pide tu idea')}</button>
+      </div>
     </section>
 
     <section class="container feature">
@@ -528,9 +540,14 @@
     ].filter(Boolean);
     OPTS.forEach((o) => { if (!st.opts[o.key] || !byId(o.list, st.opts[o.key])) st.opts[o.key] = o.list[0].id; });
     if (p.fixedFabric) st.fabrics = [FIXED_FABRIC];
-    /* noPreview: se enseña la foto real tal cual; la tela elegida se ve en grande aparte */
+    /* noPreview (bordados Special): se enseña la foto real tal cual.
+     * El resto: dibujo del artículo con las telas, volantes, cintas y colores elegidos;
+     * si hay foto real, se puede cambiar a «Foto real». */
     const noPrev = !!p.noPreview;
-    const usesPhoto = Art.hasArt(p) && !noPrev;
+    const canPhoto = Art.hasArt(p) && !noPrev;
+    st.view = 'dibujo';
+    if (p.models) st.model = (editing && editing.model) || p.models[0].id;
+    const usesPhoto = false;
     /* Con foto: se ve la pieza tal cual hasta que se elige una tela */
     st.pick = allSlots(p).map(() => !!editing || !!p.fixedFabric || !Art.hasArt(p));
     const activeSlots = () => slotsOf(p, st.ruffle);
@@ -566,13 +583,14 @@
       ${crumbs([[t('Inicio'), '#/'], [c.name, `#/coleccion/${c.id}`], [lineOf(p).name.replace('Detallarte ', ''), `#/coleccion/${c.id}?s=${p.line}`], [p.name]])}
       <div class="pp-grid">
         <div class="pp-preview" id="pp-preview">
+          ${canPhoto || p.models ? `<div class="chips view-chips" role="radiogroup" aria-label="${t('Vista')}"><button type="button" class="chip" role="radio" data-view="dibujo" aria-checked="true">${t('Tu diseño')}</button><button type="button" class="chip" role="radio" data-view="foto" aria-checked="false">${t('Foto real')}</button></div>` : ''}
           <div class="preview-stage" id="preview"></div>
           <div class="preview-bar">
             <p class="preview-caption" id="preview-caption" aria-live="polite"></p>
             <span class="preview-price" id="preview-price"></span>
             <button type="button" class="preview-toggle" id="preview-toggle" aria-controls="preview" aria-expanded="true">${t('Reducir')}</button>
           </div>
-          <p class="preview-note">${noPrev ? t('Foto real del artículo. Todo se borda a mano, así que cada pieza es única.') : t('Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.')}</p>
+          <p class="preview-note">${!noPrev ? t('Dibujo orientativo con tus telas y detalles. Cada pieza es única: la colocación del estampado y del bordado puede variar.') : noPrev ? t('Foto real del artículo. Todo se borda a mano, así que cada pieza es única.') : t('Vista previa orientativa. Cada pieza es única: la colocación del estampado y del bordado puede variar ligeramente.')}</p>
         </div>
         <div class="pp-info">
           <p class="label">${esc(lineOf(p).name)}${p.isNew ? ' <span class="p-badge p-new">NEW</span>' : ''}</p>
@@ -583,6 +601,10 @@
           ${p.embroidery ? '' : `<p class="pp-noemb">${t('Esta pieza no lleva bordado: el bordado está disponible en artículos seleccionados.')}</p>`}
           ${notice('notice-slim')}
           <form id="configurator" class="configurator" novalidate>
+            ${p.models ? `<details class="acc" open>
+              <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${t('El modelo')}</strong><small>${t('{n} diseños diferentes', { n: p.models.length })}</small></span></summary>
+              <div class="acc-body"><div class="model-list" role="radiogroup" aria-label="${t('Modelo')}">${p.models.map((m) => `<button type="button" class="model-opt" role="radio" data-model="${m.id}" aria-checked="${st.model === m.id}"><img src="${esc(m.photo)}" alt="" loading="lazy"><span>${esc(t(m.name))}</span></button>`).join('')}</div></div>
+            </details>` : ''}
             ${p.fixedFabric || !allSlots(p).length ? '' : `<details class="acc" open>
               <summary><span class="num" aria-hidden="true">${num()}</span><span class="acc-title"><strong>${baseSlots(p).length > 1 ? t('Las telas') : t('La tela')}</strong><small>${baseSlots(p).length > 1 ? t('Elige cada tela de la pieza') : t('{n} telas de temporada', { n: avail })}</small></span></summary>
               <div class="acc-body">
@@ -649,6 +671,7 @@
             </div>
             ${p.packOf ? `<p class="hint qty-hint" id="qty-hint"></p>` : ''}
             ${editing ? '' : `<button class="btn btn-ghost btn-lg btn-block" type="button" id="buy-now">${t('Lo quiero ya')}</button>`}
+            <p class="idea-hint">${t('¿Quieres algo distinto?')} <button type="button" class="link-btn" data-idea>${t('Pide tu idea')}</button></p>
             <p class="pack-hint">${icon('gift')}<span>${t('Combina 2 o más piezas de cualquier colección y te aplicamos un {pct} % de descuento automático.', { pct: packPct() })}</span></p>
           </form>
         </div>
@@ -664,6 +687,7 @@
         productId: p.id,
         fabrics: p.fixedFabric ? [st.fabrics[0]] : activeSlots().map((_, i) => st.fabrics[i]),
         ...(p.ruffle === 'optional' ? { ruffle: st.ruffle } : {}),
+        ...(p.models ? { model: st.model } : {}),
         ...(OPTS.length ? { opts: { ...st.opts } } : {}),
         embroidery: st.embOn && st.emb.text.trim() ? (isCustom ? { text: st.emb.text.trim(), font: 'script', thread: st.emb.threads[0], threads: [...st.emb.threads] } : { text: st.emb.text.trim(), font: 'script', thread: st.emb.thread }) : null,
         ...(p.ribbon ? { ribbon: { ...st.ribbon } } : {}),
@@ -679,15 +703,18 @@
       const rbHex = item.ribbon && (byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color) || {}).hex;
       const tints = { ribbon: rbHex };
       OPTS.forEach((o) => { tints[o.key] = (byId(o.list, st.opts[o.key]) || {}).hex; });
-      const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)), tints };
+      const cfg = { fabrics: item.fabrics, embroidery: emb, charms: item.charms.map((x) => byId(DATA.charms, x)), tints,
+        slots: p.fixedFabric ? [] : activeSlots().map((x) => x.id), ruffleOn: !!item.ruffle, puller: st.opts.puller, model: st.model };
       const anyPicked = st.pick.some(Boolean);
-      const zoomFab = noPrev && st.pick[0] && !p.fixedFabric ? byId(DATA.fabrics, st.fabrics[0]) : null;
+      const model = p.models && byId(p.models, st.model);
       $('#preview', root).innerHTML = noPrev
-        ? `${Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })}${zoomFab ? `<figure class="fab-zoom"><span class="fab-zoom-sw">${Art.fabricCard(zoomFab.id)}</span><figcaption>${esc(zoomFab.name)}</figcaption></figure>` : ''}`
-        : usesPhoto
+        ? Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })
+        : st.view === 'foto' && model
+        ? `<img class="photo preview-photo" src="${esc(model.photo)}" alt="${esc(p.name)} · ${esc(t(model.name))}">`
+        : st.view === 'foto'
         ? Art.photo(p, { ...cfg, fabrics: cfg.fabrics.map((f, i) => (st.pick[i] ? f : null)) }, { label: t('Vista previa: {name}', { name: p.name }), fit: 'xMidYMid meet' })
         : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
-      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? (noPrev ? t('Elige una tela y la verás en grande') : t('Elige una tela y la verás en la pieza')) : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
+      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? t('Elige una tela y la verás en la pieza') : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
       OPTS.forEach((o) => { const el = $(`[data-opt-name="${o.key}"]`, root); if (el) el.textContent = optName(o.list, st.opts[o.key]); });
       const rb = item.ribbon && byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color);
       const rn = $('#ribbon-name', root);
@@ -697,7 +724,7 @@
       const tn = $('#thread-names', root);
       if (tn) tn.textContent = st.emb.threads.map((id) => byId(DATA.threadColors, id).name).join(' · ');
       $('#preview-caption', root).textContent = `${fNames}${item.ruffle ? ` · ${t('con volantes')}` : ''}${rb ? ` · ${t('cinta')} ${rb.name.toLowerCase()}` : ''}${item.embroidery ? ` · «${item.embroidery.text.replace(/\n+/g, ' / ')}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
-      $$('[data-sw-name]', root).forEach((el) => { if (!st.pick[+el.dataset.swName]) { el.textContent = noPrev ? t('Toca una tela para verla en grande') : t('Toca una tela para verla en la foto'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
+      $$('[data-sw-name]', root).forEach((el) => { if (!st.pick[+el.dataset.swName]) { el.textContent = t('Toca una tela para verla en el dibujo'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
       const u = unitPrice(item);
       $('#unit-price', root).textContent = money(u);
       $('#preview-price', root).textContent = money(u * st.qty);
@@ -734,6 +761,8 @@
             $('#ribbon-colors', form).innerHTML = ribbonDots();
             refresh(root); return;
           }
+          const mo = e.target.closest('.model-opt');
+          if (mo) { st.model = mo.dataset.model; $$('.model-opt', form).forEach((b) => b.setAttribute('aria-checked', b === mo)); refresh(root); return; }
           const op = e.target.closest('.thread[data-opt]');
           if (op) { st.opts[op.dataset.opt] = op.dataset.val; $$(`.thread[data-opt="${op.dataset.opt}"]`, form).forEach((b) => b.setAttribute('aria-checked', b === op)); refresh(root); return; }
           const rc = e.target.closest('.thread[data-ribbon]');
@@ -752,6 +781,7 @@
           const q = e.target.closest('[data-qty]');
           if (q) { st.qty = Math.max(1, Math.min(99, st.qty + +q.dataset.qty)); refresh(root); }
         });
+        $$('[data-view]', root).forEach((b) => b.addEventListener('click', () => { st.view = b.dataset.view; $$('[data-view]', root).forEach((x) => x.setAttribute('aria-checked', x === b)); refresh(root); }));
         const rOn = $('#ruffle-on', form);
         if (rOn) rOn.addEventListener('change', () => { st.ruffle = rOn.checked; $('.ruffle-fields', form).hidden = !st.ruffle; refresh(root); });
         const embOn = $('#emb-on', form);
@@ -865,7 +895,7 @@
       const u = unitPrice(it);
       const d = tot.discountedUid === it.uid;
       return `<li class="pack-item" data-uid="${it.uid}">
-        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="${t('Editar')} ${esc(p.name)}">${Art.hasArt(p) ? Art.photo(p, { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }) : Art.scene([{ product: p, cfg: { fabrics: it.fabrics, embroidery: it.embroidery, charms: (it.charms || []).map((c) => byId(DATA.charms, c)) }, x: 200, y: 255, w: 370 }], { studio: true, tone: 'sand', w: 400, h: 500 })}</a>
+        <a class="pi-media" href="#/producto/${p.id}?editar=${it.uid}" aria-label="${t('Editar')} ${esc(p.name)}">${p.noPreview && Art.hasArt(p) ? Art.photo(p, {}) : Art.scene([{ product: p, cfg: drawCfg(p, it), x: 200, y: 255, w: 370 }], { studio: true, tone: 'sand', w: 400, h: 500 })}</a>
         <div class="pi-body">
           <p class="label">${esc(collection(p.collection).name)} · ${esc(lineOf(p).name.replace('Detallarte ', ''))}</p>
           <h3>${esc(p.name)}</h3>
@@ -944,12 +974,26 @@
     };
   }
 
+  /** Configuración del dibujo de una pieza del encargo (telas por zona, colores, cinta, modelo). */
+  function drawCfg(p, it) {
+    const o = it.opts || {};
+    const rb = it.ribbon && byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color);
+    const hex = (list, id) => (byId(list, id) || {}).hex;
+    return {
+      fabrics: it.fabrics, embroidery: it.embroidery && p.embroidery === 'custom' ? null : it.embroidery,
+      charms: (it.charms || []).map((c) => byId(DATA.charms, c)),
+      slots: p.fixedFabric ? [] : slotsOf(p, it.ruffle).map((x) => x.id), ruffleOn: !!it.ruffle, model: it.model, puller: o.puller,
+      tints: { ribbon: rb && rb.hex, towel: hex(DATA.towelColors, o.towel), bias: hex(DATA.biasColors, o.bias), zip: hex(DATA.zipperColors, o.zip) },
+    };
+  }
+
   function describeItem(it) {
     const p = product(it.productId);
     const out = [];
     const fname = (f) => byId(DATA.fabrics, f)?.name || f;
     if (p.fixedFabric) out.push([t('Tela'), t('Tela especial para bordado')]);
     else slotsOf(p, it.ruffle).forEach((sl, i) => { if (it.fabrics[i]) out.push([t(sl.label), fname(it.fabrics[i])]); });
+    if (p.models && it.model) out.push([t('Modelo'), t((byId(p.models, it.model) || { name: it.model }).name)]);
     if (p.ruffle === 'optional') out.push([t('Volantes'), it.ruffle ? t('Sí (+{price})', { price: money(CFG.ruffles.price) }) : t('No')]);
     const o = it.opts || {};
     if (p.towel && o.towel) out.push([t('Color de la toalla'), optName(DATA.towelColors, o.towel)]);
@@ -1156,6 +1200,49 @@
       status.className = 'form-status err';
     }
   }
+
+  /* ===================== IDEA PROPIA ===================== */
+  function openIdeaModal() {
+    openModal(`<h2 id="modal-title">${t('Pide tu idea')}</h2>
+      <p class="modal-lead">${t('Describe con detalle lo que te gustaría: qué pieza, para qué, medidas, telas o colores, si lleva bordado… Lo valoramos y te respondemos para decirte si es posible y su precio.')}</p>
+      <form class="form" id="idea-form" novalidate>
+        <div class="form-row">
+          <div class="field"><label for="i-name">${t('Nombre')} *</label><input id="i-name" name="nombre" required autocomplete="name" enterkeyhint="next"></div>
+          <div class="field"><label for="i-email">Email *</label><input id="i-email" name="email" type="email" required autocomplete="email" enterkeyhint="next"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="i-phone">${t('Teléfono')} *</label><input id="i-phone" name="telefono" type="tel" required autocomplete="tel" inputmode="tel" enterkeyhint="next"></div>
+          <div class="field"><label for="i-type">${t('Tipo de pieza')}</label><select id="i-type" name="tipo">
+            ${['Bolso o neceser', 'Para el bebé', 'Para mujer', 'Boda, bautizo o comunión', 'Bordado', 'Otra cosa'].map((x) => `<option value="${esc(x)}">${t(x)}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label for="i-desc">${t('¿Qué te gustaría exactamente?')} *</label><textarea id="i-desc" name="idea" rows="5" required minlength="20" placeholder="${t('Ej. Un neceser para la bolsa del hospital con dos bolsillos, en lino con volante de flores y el nombre bordado…')}"></textarea></div>
+        <div class="form-row">
+          <div class="field"><label for="i-size">${t('Medidas, telas o colores (opcional)')}</label><input id="i-size" name="detalles" enterkeyhint="next"></div>
+          <div class="field"><label for="i-date">${t('¿Para cuándo lo necesitas? (opcional)')}</label><input id="i-date" name="fecha" enterkeyhint="done"></div>
+        </div>
+        <p class="hint">${t('Si tienes fotos de referencia, envíanoslas después respondiendo a nuestro email o por Instagram.')}</p>
+        <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para responder a mi idea.')} *</label>
+        <button class="btn btn-lg btn-block" type="submit">${t('Enviar mi idea')}</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>`);
+    const form = $('#idea-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate(form)) return;
+      const c = Object.fromEntries(new FormData(form).entries());
+      const desc = $('#i-desc', form);
+      if (c.idea.trim().length < 20) { desc.closest('.field').classList.add('invalid'); desc.setAttribute('aria-invalid', 'true'); desc.focus(); toast(t('Cuéntanos un poco más sobre tu idea.')); return; }
+      const btn = $('button[type="submit"]', form), status = $('.form-status', form);
+      btn.disabled = true; btn.textContent = t('Enviando…');
+      const text = `IDEA PROPIA (pedir valoración)\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nTeléfono: ${c.telefono}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}\nTipo de pieza: ${c.tipo}\nPara cuándo: ${c.fecha || '-'}\nMedidas / telas / colores: ${c.detalles || '-'}\n\nLO QUE QUIERE:\n${c.idea}`;
+      const res = await sendEmail({ subject: `Idea propia · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, telefono: c.telefono, idioma: LANG === 'en' ? 'Inglés' : 'Español', tipo: c.tipo, fecha: c.fecha || '-', detalles: c.detalles || '-', idea: c.idea }, text, replyTo: c.email });
+      btn.disabled = false; btn.textContent = t('Enviar mi idea');
+      if (res.ok) {
+        $('#modal-content').innerHTML = `<div class="success"><div class="success-ico">${icon('heart')}</div><h2 id="modal-title">${t('¡Idea recibida!')}</h2><p>${res.via === 'mailto' ? t('Se ha abierto tu programa de correo con la idea: envíalo para que nos llegue.') : t('Gracias por contárnosla. La valoramos y te escribimos para decirte si es posible.')}</p><button type="button" class="btn" data-close>${t('Cerrar')}</button></div>`;
+      } else { status.textContent = t('No se ha podido enviar. Escríbenos directamente por email.'); status.className = 'form-status err'; }
+    });
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-idea]'); if (b) { e.preventDefault(); openIdeaModal(); } });
 
   /**
    * Envía un email a Detallarte. Usa FormSubmit (AJAX) si hay orderEmail

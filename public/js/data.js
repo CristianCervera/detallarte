@@ -151,7 +151,6 @@
       lines: [
         { id: 'chalecos', name: 'Chalecos', desc: 'Un básico con mucho estilo. Nuevo modelo muy pronto.' },
         { id: 'fajines', name: 'Fajines', desc: 'El toque que transforma cualquier vestido.' },
-        { id: 'bolsitos', name: 'Bolsitos', desc: 'A juego con los fajines.' },
       ],
     },
     {
@@ -294,7 +293,7 @@
     /* ===== WOMAN ===== */
     {
       id: 'woman-chaleco',
-      ribbon: ['terciopelo', 'raso', 'espiga'],
+     
       collection: 'woman', line: 'chalecos',
       name: 'Chaleco Detallarte',
       short: 'Acolchado, con lazos para cerrar.',
@@ -320,23 +319,15 @@
       dims: [['Ancho', 'Hasta 14 cm en el centro'], ['Cierre', 'Cintas para atar'], ['Interior', 'Entretela']],
       shape: { type: 'sash' },
       charms: false,
-      description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido.',
+      description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido. Hay dos modelos con diseños diferentes: Flor (con forma suave y punta) y Pico (con escote en pico).',
+      /* Dos modelos: cada uno con su foto */
+      models: [
+        { id: 'flor', name: 'Modelo Flor', photo: 'assets/img/productos/fajin-flor.jpg' },
+        { id: 'pico', name: 'Modelo Pico', photo: 'assets/img/productos/fajin-pico.jpg' },
+      ],
       art: { src: 'assets/img/articulos/woman-fajin.jpg', w: 800, h: 1000, mask: true },
       embroidery: false,
     },
-    {
-      id: 'woman-bolsito',
-      collection: 'woman', line: 'bolsitos',
-      name: 'Bolsito de fiesta',
-      short: 'A juego con tu fajín.',
-      description: 'Bolsito de mano con solapa, a juego con los fajines. Cabe el móvil, las llaves y la barra de labios.',
-      price: 32,
-      dims: [['Medidas', '22 × 14 cm'], ['Cierre', 'Solapa con broche'], ['Asa', 'Cadena desmontable']],
-      shape: { type: 'clutch' },
-      embroidery: false,
-    },
-
-    /* ===== BABY ===== */
     {
       id: 'calm-neceser',
       zipper: true, ruffle: 'optional',
@@ -351,7 +342,7 @@
     },
     {
       id: 'calm-saco',
-      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }], ribbon: ['terciopelo', 'raso', 'espiga'],
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }],
       collection: 'baby', line: 'baby-calm',
       name: 'Saco de capazo básico',
       short: 'Básico, con lazos para cerrar.',
@@ -391,7 +382,7 @@
     },
     {
       id: 'bloom-saco',
-      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }, { id: 'volante', label: 'Tela del volante' }], ribbon: ['terciopelo', 'raso', 'espiga'],
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'interior', label: 'Tela interior' }, { id: 'volante', label: 'Tela del volante' }],
       collection: 'baby', line: 'baby-bloom',
       name: 'Saco de capazo con volantes',
       short: 'Como el Calm, con volantes.',
@@ -404,7 +395,7 @@
     },
     {
       id: 'bloom-bolso',
-      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante y los lazos' }], ribbon: ['terciopelo', 'raso', 'espiga'],
+      slots: [{ id: 'tela', label: 'Tela' }, { id: 'volante', label: 'Tela del volante y los lazos' }],
       collection: 'baby', line: 'baby-bloom',
       name: 'Bolso para carro con volantes y lazos',
       short: 'Elegante, con bolsillos solo interiores.',
@@ -555,7 +546,7 @@
     },
     {
       id: 'cambiador-essential',
-      slots: [{ id: 'exterior', label: 'Tela exterior' }], ribbon: ['terciopelo', 'raso', 'espiga'],
+      slots: [{ id: 'exterior', label: 'Tela exterior' }],
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Essential',
       short: 'Diseño básico rectangular.',
@@ -568,7 +559,7 @@
     },
     {
       id: 'cambiador-dream',
-      slots: [{ id: 'exterior', label: 'Tela exterior' }], towel: true, ribbon: ['terciopelo', 'raso', 'espiga'], notesHint: 'Puedes personalizarlo con algún detalle: cuéntanoslo en las notas y lo hablamos por WhatsApp o email.',
+      slots: [{ id: 'exterior', label: 'Tela exterior' }], towel: true, notesHint: 'Puedes personalizarlo con algún detalle: cuéntanoslo en las notas y lo hablamos por WhatsApp o email.',
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Dream',
       short: 'Forma diferente y toalla intercambiable.',
@@ -581,7 +572,7 @@
     },
     {
       id: 'cambiador-bloom',
-      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'volante', label: 'Tela del volante' }], ribbon: ['terciopelo', 'raso', 'espiga'],
+      slots: [{ id: 'exterior', label: 'Tela exterior' }, { id: 'volante', label: 'Tela del volante' }],
       collection: 'extras', line: 'cambiadores',
       name: 'Cambiador Baby Bloom',
       short: 'Volantes en la solapa y forma diferente.',
@@ -645,7 +636,6 @@
       dims: [['Medidas', '30 × 22 cm'], ['Relleno', 'Fibra hipoalergénica'], ['Colgador', 'Cinta de terciopelo o raso']],
       shape: { type: 'cross', large: true },
       charms: false,
-      noPreview: true,
       ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-grande.jpg', w: 604, h: 830 },
       embroidery: 'flat', embPrice: 5, embMax: 20,
@@ -661,7 +651,6 @@
       dims: [['Medidas', '10 × 7 cm'], ['Relleno', 'Fibra'], ['Venta', 'Packs de 6 cruces']],
       shape: { type: 'cross' },
       charms: false,
-      noPreview: true,
       ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-bautizo.jpg', w: 606, h: 737 },
       embroidery: 'flat', embPrice: 15, embMax: 160,
@@ -681,7 +670,7 @@
       embPlaceholder: 'Ej. Pablo & Judit · 06.12.2025 · «El amor nunca deja de ser»',
       embSample: 'Pablo & Judit',
       noPreview: true, maxThreads: 3,
-      art: { src: 'assets/img/productos/porta-anillos.jpg', w: 1200, h: 1154 },
+      art: { src: 'assets/img/productos/porta-anillos-2.jpg', w: 900, h: 1200 },
       embroidery: 'custom',
     },
     {
@@ -717,7 +706,7 @@
       embPlaceholder: 'Ej. Claudia · 18 noviembre 2022',
       embSample: 'Claudia',
       noPreview: true, maxThreads: 3,
-      art: { src: 'assets/img/productos/nombre-bebe-3.jpg', w: 1200, h: 900 },
+      art: { src: 'assets/img/productos/nombre-bebe-martina.jpg', w: 1200, h: 1200 },
       embroidery: 'custom',
     },
   ];
