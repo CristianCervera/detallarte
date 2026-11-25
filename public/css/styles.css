@@ -1005,3 +1005,13 @@ input.initials { text-transform: uppercase; letter-spacing: .5em; font-size: 1.5
 .model-opt { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper, transparent); font: inherit; color: inherit; cursor: pointer; }
 .model-opt img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .model-opt[aria-checked="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+
+/* Vista previa de la ficha: la pieza siempre entera, en cualquier pantalla */
+.preview-stage > svg, .preview-stage > .preview-photo { display: block; width: 100%; height: auto; max-height: max(260px, min(72vh, calc(100vh - var(--header-h, 84px) - 230px))); max-height: max(260px, min(72dvh, calc(100dvh - var(--header-h, 84px) - 230px))); }
+.preview-stage > svg { aspect-ratio: 500 / 540; }
+@media (max-width: 1020px) {
+  .preview-stage > svg, .preview-stage > .preview-photo { height: min(34vh, 300px); max-height: none; }
+  .pp-preview.mini .preview-stage > svg, .pp-preview.mini .preview-stage > .preview-photo { height: 96px; }
+}
+@media (min-width: 600px) and (max-width: 1020px) { .preview-stage > svg, .preview-stage > .preview-photo { height: min(42vh, 420px); } }
+@media (max-width: 1020px) and (max-height: 560px) { .preview-stage > svg, .preview-stage > .preview-photo { height: max(100px, calc(100dvh - var(--header-h, 64px) - var(--tabbar-h, 57px) - 150px)); } .pp-preview .view-chips { margin-bottom: 4px; } }

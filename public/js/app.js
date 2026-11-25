@@ -714,7 +714,7 @@
         ? `<img class="photo preview-photo" src="${esc(model.photo)}" alt="${esc(p.name)} · ${esc(t(model.name))}">`
         : st.view === 'foto'
         ? Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })
-        : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, label: t('Vista previa: {name}', { name: p.name }) });
+        : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, fit: 'xMidYMid meet', label: t('Vista previa: {name}', { name: p.name }) });
       const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? t('Elige una tela y la verás en la pieza') : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
       OPTS.forEach((o) => { const el = $(`[data-opt-name="${o.key}"]`, root); if (el) el.textContent = optName(o.list, st.opts[o.key]); });
       const rb = item.ribbon && byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color);

@@ -774,10 +774,10 @@
     const W = opts.w || 400, H = opts.h || 500;
     const [top, mid, bot] = STUDIO[opts.tone] || STUDIO.ivory;
     const g = `st-${++uid}`;
-    let s = `<defs><linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".6" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
-      <radialGradient id="${g}b" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    let s = `<defs><linearGradient id="${g}a" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="${top}"/><stop offset=".6" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
+      <radialGradient id="${g}b" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${H * .38}" r="${Math.max(W, H) * .62}"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <radialGradient id="${g}c" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a1d15" stop-opacity=".22"/><stop offset="1" stop-color="#2a1d15" stop-opacity="0"/></radialGradient></defs>
-      <rect width="${W}" height="${H}" fill="url(#${g}a)"/><rect width="${W}" height="${H}" fill="url(#${g}b)"/>`;
+      <rect x="${-10 * W}" y="${-10 * H}" width="${21 * W}" height="${21 * H}" fill="url(#${g}a)"/><rect x="${-10 * W}" y="${-10 * H}" width="${21 * W}" height="${21 * H}" fill="url(#${g}b)"/>`;
     items.forEach((it) => {
       const w = it.w || W * .7, h = w * .8;
       const x = (it.x ?? W / 2) - w / 2, y = (it.y ?? H / 2) - h / 2;
