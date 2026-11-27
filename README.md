@@ -16,7 +16,7 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 - **Buscador** de productos (icono de lupa) y, en cada colección, **filtro por línea y orden por precio**.
 - **«Lo quiero ya»** en cada ficha: añade la pieza y abre directamente el formulario del encargo.
 - **Mi encargo (creador de packs)**: junta productos de cualquier colección. Con 2 o más artículos se aplica automáticamente un **5 % de descuento sobre el total del encargo** (**10 %** para las socias del **Club Detallarte**). La clienta puede marcar **«Es mi primera compra» (−15 %)**. Ambos descuentos llegan en el email marcados como «comprobar».
-- **Club Detallarte**: se entra tras una compra de al menos 50 €; las socias tienen un 10 % en packs. Invitar a una amiga da un 5 % extra en la siguiente compra (el formulario del encargo pregunta quién la invita). La solicitud de alta llega por email y se confirma a mano.
+- **Descuentos** (no acumulables: se aplica uno): **10 % en la primera compra** si el pedido supera 50 €, o **5 % por pack** (2 o más piezas). El **Club Detallarte** no tiene descuento propio: acceso anticipado a colecciones, detalles sorpresa y descuentos en campañas.
 - **Menú con desplegables**: al pasar el cursor por una colección se ven sus categorías.
 - **NEW**: pon `isNew: true` en un producto para mostrar la etiqueta.
 - **Foto del artículo que cambia con la tela y el bordado:** al elegir una tela, la foto real de la pieza se «viste» con ella (conserva luces y pliegues), y el bordado se dibuja encima con aspecto de puntada a mano.
@@ -26,8 +26,8 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 
 `src/worker.js` sirve la web y responde en `/api/*`:
 
-- **Club y primera compra automáticos:** al hacer un encargo se reconoce a la clienta por su email o teléfono. Sin encargos anteriores → 15 % de bienvenida. Si un encargo anterior llegó a 50 € → es del Club y su pack tiene un 10 % (en vez del 5 %). La primera compra nunca suma el descuento del Club.
-- **Invitar a una amiga:** si una clienta nueva escribe en el encargo el email o teléfono de quien la invitó y esa persona ya ha comprado antes, a quien invita se le aplica solo un 5 % en su siguiente encargo (uno por cada amiga).
+- **Primera compra automática:** al hacer un encargo se reconoce a la clienta por su email o teléfono. Sin encargos anteriores y con más de 50 € → 10 % de bienvenida (en lugar del 5 % del pack, no son acumulables).
+- **Telas del fajín:** tienen su propio muestrario (`sashFabrics` en `data.js`); se elige una tela por cada lado. Las reversibles aparecen como dos telas (cara y reverso).
 - **El más visitado:** cada visita a una ficha suma; la portada muestra el artículo con más visitas (mientras no haya visitas, `mostVisited` de `config.js`).
 - Los datos se guardan en un Durable Object con SQLite que Cloudflare crea solo al publicar (incluido en el plan gratuito). No se guardan emails ni teléfonos, solo una huella cifrada (SHA-256) para reconocerlos.
 - El email del encargo indica si es primera compra, si es del Club y los encargos anteriores, para que lo puedas comprobar.
@@ -100,8 +100,8 @@ Mientras no haya feed conectado, la sección muestra piezas del catálogo que ll
 | `instagram.feedUrl` | (Opcional) URL JSON de un feed real (p. ej. Behold.so). Si se deja vacío, se muestra un feed de muestra. |
 | `embroidery.pricePerInitial` | Precio por inicial bordada. |
 | `pack.discountPercent` / `pack.discountMode` | Porcentaje de descuento del pack y cómo se aplica: `'cheapest'` (al artículo más barato) o `'additional'` (a todos menos el más caro). |
-| `pack.clubPercent` | Descuento de pack para socias del Club Detallarte (10 %). |
-| `firstOrder.discountPercent` | Descuento de primera compra (15 %). |
+| `pack.discountPercent` | Descuento de pack (5 %), no acumulable con el de primera compra. |
+| `firstOrder.discountPercent` / `minTotal` | Descuento de primera compra (10 %) para pedidos de más de 50 €. |
 
 ### Envío de emails
 

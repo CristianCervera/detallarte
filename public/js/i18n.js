@@ -9,6 +9,26 @@
  */
 window.DETALLARTE_I18N = {
   ui: {
+    /* --- Ultimando (nov. 2026) --- */
+    "Mucho más que comprar": "Much more than shopping",
+    "¡Te damos la bienvenida a Detallarte!": "Welcome to Detallarte!",
+    "Disfruta de un {pct} % de descuento en tu primer pedido.": "Enjoy {pct}% off your first order.",
+    "En compras superiores a {min}": "On orders over {min}",
+    "Combina dos o más piezas de nuestras colecciones y consigue un {pct} % de descuento.": "Combine two or more pieces from our collections and get {pct}% off.",
+    "Mucho más que comprar, formar parte de Detallarte.": "Much more than shopping: being part of Detallarte.",
+    "Acceso anticipado a nuevas colecciones.": "Early access to new collections.",
+    "Detalles sorpresa en tus pedidos.": "Surprise gifts in your orders.",
+    "Descuentos exclusivos en campañas especiales.": "Exclusive discounts in special campaigns.",
+    "Los descuentos no son acumulables.": "Discounts cannot be combined.",
+    "Telas, volantes, cintas y bordado, con vista previa al momento.": "Fabrics, ruffles, ribbons and embroidery, with an instant preview.",
+    "¿Primera compra de más de {min}? Tienes un {first} % de descuento (no acumulable con el del pack). Se aplica solo al hacer el encargo: te reconocemos por tu email o teléfono.": "First order over {min}? You get {first}% off (cannot be combined with the bundle discount). It's applied automatically when you order: we recognise you by your email or phone.",
+    "¡Es tu primera compra! El {pct} % de bienvenida se aplica en pedidos de más de {min}.": "It's your first order! The {pct}% welcome discount applies to orders over {min}.",
+    "Eres del Club Detallarte. ¡Gracias por volver!": "You're a Detallarte Club member. Thanks for coming back!",
+    "10 % de descuento en tu primera compra": "10% off your first order",
+    "Exterior": "Outside",
+    "Interior": "Inside",
+    "Tela de una cara": "Fabric for one side",
+    "Tela de la otra cara": "Fabric for the other side",
     "Color de las asas": "Handle colour",
     "Tela del remate": "End panel fabric",
     "Tela del saquito": "Bag fabric",
@@ -491,6 +511,7 @@ window.DETALLARTE_I18N = {
         'flores-rosa-claro': 'Light pink flowers', 'muselina-azul': 'Blue muslin', 'geometrico-salvia': 'Sage geometric',
         'floral-verde': 'Green floral', 'azul-marino': 'Navy canvas', 'muselina-crema': 'Cream muslin', 'lino-azul': 'Grey-blue linen',
       },
+      sashFabrics: {"fajin-topos-cara": "Chocolate dot jacquard · face", "fajin-topos-reverso": "Chocolate dot jacquard · reverse", "fajin-trazos-cara": "Smoke blue dash jacquard · face", "fajin-trazos-reverso": "Smoke blue dash jacquard · reverse", "fajin-damasco": "Olive green damask", "fajin-rombos": "Multicolour diamonds", "fajin-chenilla-azul": "Denim blue chenille", "fajin-burdeos": "Burgundy twill", "fajin-azul": "French blue satin"},
       towels: { blanco: 'White', crudo: 'Ecru', beige: 'Beige', rosa: 'Dusty pink', salvia: 'Sage green', celeste: 'Baby blue', gris: 'Pearl grey', marino: 'Navy' },
       bias: { blanco: 'White', crudo: 'Ecru', mostaza: 'Mustard', rosa: 'Pink', salvia: 'Sage', celeste: 'Sky blue', marino: 'Navy', terracota: 'Terracotta' },
       zippers: { blanco: 'White', crudo: 'Ecru', beige: 'Beige', rosa: 'Pink', salvia: 'Sage', azul: 'Blue', negro: 'Black' },
@@ -517,7 +538,7 @@ window.DETALLARTE_I18N = {
         'woman-fajin': {
           name: "Sash",
           short: "For weddings, communions and celebrations.",
-          description: "Fitted fabric sash that ties at the back with ribbons, to define the waist and add a special touch to any dress. There are two models with different designs: Flower (soft shape with a point) and Peak (with a V neckline).",
+          description: "Fitted fabric sash that ties at the back with ribbons, to define the waist and add a special touch to any dress. There are two models with different designs: Flower (soft shape with a point) and Peak (with a V neckline). It is reversible: you can choose a different fabric for each side.",
           dims: [["Width", "Up to 14 cm at the centre"], ["Fastening", "Ribbons to tie"], ["Inside", "Interfacing"]],
         },
         'essential-neceser-carro': {

@@ -53,6 +53,20 @@
     { id: 'round', name: 'A mano', css: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive", scale: 0.82 },
   ];
 
+  /* Telas de los fajines (distintas a las del resto de productos).
+   * Las dos primeras son reversibles: cada cara se puede elegir por separado. */
+  const sashFabrics = [
+    { id: 'fajin-topos-cara', name: 'Jacquard topos chocolate · cara', status: 'disponible', tone: '#7f6c56', tile: 'assets/img/telas/fajin-topos-cara.jpg', tileSize: 120, reversible: true },
+    { id: 'fajin-topos-reverso', name: 'Jacquard topos chocolate · reverso', status: 'disponible', tone: '#877156', tile: 'assets/img/telas/fajin-topos-reverso.jpg', tileSize: 120, reversible: true },
+    { id: 'fajin-trazos-cara', name: 'Jacquard trazos azul humo · cara', status: 'disponible', tone: '#74716d', tile: 'assets/img/telas/fajin-trazos-cara.jpg', tileSize: 120, reversible: true },
+    { id: 'fajin-trazos-reverso', name: 'Jacquard trazos azul humo · reverso', status: 'disponible', tone: '#67615e', tile: 'assets/img/telas/fajin-trazos-reverso.jpg', tileSize: 120, reversible: true },
+    { id: 'fajin-damasco', name: 'Damasco verde oliva', status: 'disponible', tone: '#a79980', tile: 'assets/img/telas/fajin-damasco.jpg', tileSize: 120 },
+    { id: 'fajin-rombos', name: 'Rombos multicolor', status: 'disponible', tone: '#978d87', tile: 'assets/img/telas/fajin-rombos.jpg', tileSize: 120 },
+    { id: 'fajin-chenilla-azul', name: 'Chenilla azul vaquero', status: 'disponible', tone: '#4f6a7a', tile: 'assets/img/telas/fajin-chenilla-azul.jpg', tileSize: 120 },
+    { id: 'fajin-burdeos', name: 'Sarga burdeos', status: 'disponible', tone: '#a7494f', tile: 'assets/img/telas/fajin-burdeos.jpg', tileSize: 120 },
+    { id: 'fajin-azul', name: 'Raso azul francia', status: 'disponible', tone: '#5372bd', tile: 'assets/img/telas/fajin-azul.jpg', tileSize: 120 },
+  ];
+
   /* Colores de rizo (toallas, babitas, cambiadores), bies y cremalleras */
   const towelColors = [
     { id: 'blanco', name: 'Blanco', hex: '#f8f6f1' },
@@ -252,7 +266,6 @@
       dims: [['Medidas', '36 × 14 cm'], ['Forma', 'Tipo sobre'], ['Interior', 'Acolchado'], ['Detalle', 'Volantes'], ['Cierre', 'Solapa']],
       shape: { type: 'pouch', w: 320, h: 120, flap: true, ruffle: true },
       description: 'Funda tipo sobre, acolchada y rematada con volantes. Protege la plancha en la maleta o el cajón y se cierra con solapa.',
-      charms: false,
       embroidery: false,
     },
     {
@@ -313,14 +326,14 @@
       price: 55,
       dims: [['Tallas', 'XS a XL (a medida bajo consulta)'], ['Cierre', 'Lazos'], ['Acabado', 'Ribete a contraste']],
       shape: { type: 'vest' },
-      charms: false,
       description: 'Chaleco acolchado cosido a mano, ribeteado y cerrado con lazos. Escríbenos y te contamos tallas y plazos.',
       art: { src: 'assets/img/articulos/woman-chaleco.jpg', w: 667, h: 1000, mask: true },
       embroidery: false,
     },
     {
       id: 'woman-fajin',
-      slots: [{ id: 'principal', label: 'Tela principal' }, { id: 'segunda', label: 'Tela del remate' }],
+      fabricList: 'sash',
+      slots: [{ id: 'principal', label: 'Tela de una cara' }, { id: 'segunda', label: 'Tela de la otra cara' }],
       ribbon: ['terciopelo', 'raso', 'espiga'],
       collection: 'woman', line: 'fajines',
       name: 'Fajín',
@@ -330,8 +343,7 @@
       price: 25,
       dims: [['Ancho', 'Hasta 14 cm en el centro'], ['Cierre', 'Cintas para atar'], ['Interior', 'Entretela']],
       shape: { type: 'sash' },
-      charms: false,
-      description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido. Hay dos modelos con diseños diferentes: Flor (con forma suave y punta) y Pico (con escote en pico).',
+      description: 'Fajín de tela entallado que se ata a la espalda con cintas, para marcar la cintura y dar un toque especial a cualquier vestido. Hay dos modelos con diseños diferentes: Flor (con forma suave y punta) y Pico (con escote en pico). Es reversible: puedes poner una tela distinta en cada lado.',
       /* Dos modelos: cada uno con su foto */
       models: [
         { id: 'flor', name: 'Modelo Flor', photo: 'assets/img/productos/fajin-flor.jpg' },
@@ -364,8 +376,7 @@
       dims: [['Medidas', '80 × 40 cm'], ['Cierre', 'Lazos'], ['Relleno', 'Guata 150 g'], ['Arneses', 'Aberturas de 5 puntos']],
       shape: { type: 'sleepbag' },
       description: 'Saco de capazo acolchado de diseño básico que se cierra con lazos. Calentito y adaptable a la mayoría de capazos.',
-      charms: false,
-      art: { src: 'assets/img/articulos/calm-saco.jpg', w: 627, h: 627, mask: true },
+      art: { src: 'assets/img/productos/calm-saco-2.jpg', w: 516, h: 688 },
       embroidery: false,
     },
     {
@@ -402,8 +413,8 @@
       price: 89,
       dims: [['Medidas', '80 × 40 cm'], ['Cierre', 'Lazos'], ['Detalle', 'Volantes'], ['Relleno', 'Guata 150 g']],
       shape: { type: 'sleepbag', ruffle: true },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/bloom-saco.jpg', w: 406, h: 542 },
     },
     {
       id: 'bloom-bolso',
@@ -429,7 +440,7 @@
       price: 32,
       dims: [['Medidas', '30 × 20 × 15 cm'], ['Para', 'Pañales, toallitas y cremas'], ['Cierre', 'Cremallera']],
       shape: { type: 'pouch', w: 280, h: 180 },
-      art: { src: 'assets/img/articulos/dream-neceser.jpg', w: 757, h: 764, mask: true, tints: ['zip'], faces: [{ m: [1, .3, 0, 1], o: [0, 150] }, { clip: [[600, 290], [760, 140], [760, 700], [600, 720]], m: [.45, -.58, 0, 1], o: [600, 325] }, { clip: [[0, 145], [190, 40], [760, 135], [605, 305]], m: [1, .29, .45, -.21], o: [0, 150] }] },
+      art: { src: 'assets/img/productos/dream-neceser-2.jpg', w: 886, h: 590 },
       embroidery: false,
     },
     {
@@ -442,7 +453,6 @@
       price: 95,
       dims: [['Medidas', '85 × 40 cm'], ['Capucha', 'Se pone y se quita con botones'], ['Relleno', 'Guata 200 g'], ['Arneses', 'Aberturas de 5 puntos']],
       shape: { type: 'sleepbag', hood: true },
-      charms: false,
       embroidery: false,
     },
     {
@@ -455,7 +465,7 @@
       price: 65,
       dims: [['Medidas', '42 × 32 × 14 cm'], ['Bolsillos', 'Exteriores laterales con goma + interiores'], ['Enganches', 'Asas al manillar'], ['Cierre', 'Cremallera']],
       shape: { type: 'bag', w: 250, h: 185, handles: 'stroller', pockets: 'exterior' },
-      art: { src: 'assets/img/articulos/dream-bolso.jpg', w: 396, h: 366, mask: true },
+      art: { src: 'assets/img/productos/dream-bolso-2.jpg', w: 608, h: 608 },
       embroidery: false,
     },
 
@@ -470,7 +480,6 @@
       price: 35,
       dims: [['Medidas', '80 × 80 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Capucha y bies']],
       shape: { type: 'towel', hood: true },
-      charms: false,
       art: { src: 'assets/img/articulos/toalla-cloud.jpg', w: 391, h: 858, mask: true, tints: ['towel', 'bias'], emb: { x: 168, y: 150, size: 34, maxW: 100, rot: 0 } },
       embroidery: 'initials',
     },
@@ -484,8 +493,8 @@
       price: 25,
       dims: [['Medidas', '70 × 70 cm'], ['Tejido', 'Rizo 100 % algodón'], ['Detalle', 'Sin capucha']],
       shape: { type: 'towel', bias: true },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/toalla-essential.jpg', w: 538, h: 538 },
     },
     {
       id: 'babita-essential',
@@ -497,8 +506,8 @@
       price: 9,
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', rect: true },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/babita-essential.jpg', w: 534, h: 534 },
     },
     {
       id: 'babita-bloom',
@@ -510,7 +519,6 @@
       price: 12,
       dims: [['Medidas', '40 × 22 cm'], ['Reverso', 'Rizo absorbente']],
       shape: { type: 'bib', peanut: true },
-      charms: false,
       art: { src: 'assets/img/articulos/babita-bloom.jpg', w: 727, h: 738, mask: true, tints: ['towel'] },
       embroidery: false,
     },
@@ -524,7 +532,6 @@
       price: 12,
       dims: [['Medidas', '25 × 30 cm'], ['Cierre', 'Cuerdecita'], ['Telas', 'Dos combinadas']],
       shape: { type: 'sack' },
-      charms: false,
       art: { src: 'assets/img/articulos/saquito-essential.jpg', w: 767, h: 841, mask: true, mask2: true, tints: ['ribbon'], emb: { x: 430, y: 525, size: 58, maxW: 280, rot: -3 } },
       embroidery: 'initials',
     },
@@ -538,7 +545,6 @@
       price: 15,
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Solapa con broches'], ['Telas', 'Dos combinadas']],
       shape: { type: 'envelope', twoTone: true },
-      charms: false,
       art: { src: 'assets/img/articulos/saquito-dream.jpg', w: 773, h: 731, mask: true, mask2: true, emb: { x: 394, y: 470, size: 62, maxW: 300, rot: 0 } },
       embroidery: 'initials',
     },
@@ -552,7 +558,6 @@
       price: 14,
       dims: [['Medidas', '25 × 30 cm'], ['Detalle', 'Volantes en la solapa'], ['Cierre', 'Solapa']],
       shape: { type: 'envelope', ruffle: true },
-      charms: false,
       art: { src: 'assets/img/productos/saquito-bloom.jpg', w: 1000, h: 945 },
       embroidery: 'initials',
     },
@@ -566,8 +571,8 @@
       price: 28,
       dims: [['Medidas', '70 × 50 cm'], ['Forma', 'Rectangular'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer' },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/cambiador-essential.jpg', w: 546, h: 728 }, realPhotos: ['assets/img/productos/cambiador-essential.jpg', 'assets/img/productos/cambiador-essential-interior.jpg'],
     },
     {
       id: 'cambiador-dream',
@@ -579,8 +584,8 @@
       price: 36,
       dims: [['Medidas', '70 × 50 cm'], ['Detalle', 'Toalla intercambiable'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer', towel: true },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/cambiador-dream.jpg', w: 526, h: 702 }, realPhotos: ['assets/img/productos/cambiador-dream.jpg', 'assets/img/productos/cambiador-dream-interior.jpg'],
     },
     {
       id: 'cambiador-bloom',
@@ -592,8 +597,8 @@
       price: 42,
       dims: [['Medidas abierto', '60 × 40 cm'], ['Detalle', 'Volantes en la solapa'], ['Interior', 'Rizo impermeable'], ['Cierre', 'Cinta a elegir']],
       shape: { type: 'changer', portable: true, ruffle: true },
-      charms: false,
       embroidery: false,
+      art: { src: 'assets/img/productos/cambiador-bloom.jpg', w: 592, h: 788 }, realPhotos: ['assets/img/productos/cambiador-bloom.jpg', 'assets/img/productos/cambiador-bloom-interior.jpg'],
     },
 
     /* ===== SPECIAL ===== */
@@ -607,7 +612,6 @@
       price: 22,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Solapa interior'], ['Interior', 'Entretela']],
       shape: { type: 'book', flap: true },
-      charms: false,
       art: { src: 'assets/img/articulos/funda-essential.jpg', w: 1000, h: 993, mask: true, faces: [{ m: [.978, .214, -.214, .978] }] },
       embroidery: false,
     },
@@ -621,8 +625,7 @@
       price: 28,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Detalle', 'Bolsillo exterior'], ['Cierre', 'Clip o lazo']],
       shape: { type: 'book', pocket: true, bow: true },
-      charms: false,
-      art: { src: 'assets/img/articulos/funda-soul.jpg', w: 667, h: 1000, mask: true, mask2: true, tints: ['ribbon'], faces: [{ m: [1, .08, 0, 1] }] },
+      art: { src: 'assets/img/productos/funda-soul-3.jpg', w: 480, h: 720 },
       embroidery: false,
     },
     {
@@ -635,7 +638,6 @@
       price: 32,
       dims: [['Medidas', 'A medida (hasta 22 × 15 cm)'], ['Interior', 'Portabolígrafo + 2 compartimentos'], ['Cierre', 'Cinta elástica']],
       shape: { type: 'book', compartments: true },
-      charms: false,
       embroidery: false,
     },
     {
@@ -647,7 +649,6 @@
       price: 15,
       dims: [['Medidas', '30 × 22 cm'], ['Relleno', 'Fibra hipoalergénica'], ['Colgador', 'Cinta de terciopelo o raso']],
       shape: { type: 'cross', large: true },
-      charms: false,
       ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-grande.jpg', w: 604, h: 830 },
       embroidery: 'flat', embPrice: 5, embMax: 20,
@@ -662,7 +663,6 @@
       packOf: 6,
       dims: [['Medidas', '10 × 7 cm'], ['Relleno', 'Fibra'], ['Venta', 'Packs de 6 cruces']],
       shape: { type: 'cross' },
-      charms: false,
       ribbon: ['terciopelo', 'raso', 'espiga'],
       art: { src: 'assets/img/productos/cruz-bautizo.jpg', w: 606, h: 737 },
       embroidery: 'flat', embPrice: 15, embMax: 160,
@@ -676,7 +676,6 @@
       price: 65, priceNote: 'Sujeto a personalización',
       dims: [['Tamaño', 'Bastidor de 20 cm (madera)'], ['Bordado', 'Nombres, fecha y frase, a mano'], ['Alianzas', 'Atadas con lazo']],
       shape: { type: 'hoop' },
-      charms: false,
       fixedFabric: true,
       embLabel: 'Nombres y fecha del enlace',
       embPlaceholder: 'Ej. Pablo & Judit · 06.12.2025 · «El amor nunca deja de ser»',
@@ -694,7 +693,6 @@
       price: 30,
       dims: [['Medidas', '10 × 15 cm aprox.'], ['Cierre', 'Cinta de raso'], ['Bordado', 'Iniciales y detalle, a mano']],
       shape: { type: 'sack', small: true, coins: true },
-      charms: false,
       fixedFabric: true,
       embLabel: 'Iniciales',
       embPlaceholder: 'Ej. J & B',
@@ -712,7 +710,6 @@
       price: 50, priceNote: 'Sujeto a personalización',
       dims: [['Tamaño', 'Bastidor de 20 cm (madera)'], ['Bordado', 'A mano, hasta 3 colores'], ['Tela', 'Especial para bordado']],
       shape: { type: 'hoop' },
-      charms: false,
       fixedFabric: true,
       embLabel: 'Nombre y fecha',
       embPlaceholder: 'Ej. Claudia · 18 noviembre 2022',
@@ -723,5 +720,5 @@
     },
   ];
 
-  window.DETALLARTE_DATA = { fabrics, threadColors, embroideryFonts, ribbons, towelColors, biasColors, zipperColors, zipPullers, handleColors, charms, collections, products };
+  window.DETALLARTE_DATA = { fabrics, sashFabrics, threadColors, embroideryFonts, ribbons, towelColors, biasColors, zipperColors, zipPullers, handleColors, charms, collections, products };
 })();

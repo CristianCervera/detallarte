@@ -78,7 +78,8 @@
       defs += `<pattern id="fab-${id}" width="${p.size}" height="${p.size}" patternUnits="userSpaceOnUse">${p.body}</pattern>`;
     }
     /* Telas reales: la foto de la tela se repite como estampado */
-    ((window.DETALLARTE_DATA || {}).fabrics || []).forEach((f) => {
+    const DD = window.DETALLARTE_DATA || {};
+    [...(DD.fabrics || []), ...(DD.sashFabrics || [])].forEach((f) => {
       if (!f.tile) return;
       const z = f.tileSize || 150;
       defs = defs.replace(new RegExp(`<pattern id="fab-${f.id}"[\\s\\S]*?</pattern>`), '');
@@ -113,7 +114,8 @@
   }
 
   /* ======================= AYUDAS ======================= */
-  const hasTile = (id) => ((window.DETALLARTE_DATA || {}).fabrics || []).some((f) => f.id === id && f.tile);
+  const allFabrics = () => { const D = window.DETALLARTE_DATA || {}; return [...(D.fabrics || []), ...(D.sashFabrics || [])]; };
+  const hasTile = (id) => allFabrics().some((f) => f.id === id && f.tile);
   const F = (id) => (hasTile(id) ? `url(#fabd-${id})` : `url(#fab-${id})`);
   /* Contexto del dibujo: telas por zona y colores (toalla, bies, cinta, cremallera) */
   let C = {};
@@ -831,7 +833,7 @@
       <g transform="translate(80 80) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="-7" cy="-8" r="5"/><circle cx="-7" cy="8" r="5"/><path d="M-3-5 12 7M-3 5 12-7"/></g></svg>`;
   }
 
-  const tileOf = (id) => ((window.DETALLARTE_DATA || {}).fabrics || []).find((f) => f.id === id && f.tile);
+  const tileOf = (id) => allFabrics().find((f) => f.id === id && f.tile);
   function swatch(fabricId) {
     const tf = tileOf(fabricId);
     if (tf) return `<svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="swc-${fabricId}"><circle cx="20" cy="20" r="19"/></clipPath></defs><image href="${escapeXml(tf.tile)}" x="-10" y="-10" width="60" height="60" clip-path="url(#swc-${fabricId})" preserveAspectRatio="xMidYMid slice"/><circle cx="20" cy="20" r="19" fill="url(#shade-r)" opacity=".6"/></svg>`;

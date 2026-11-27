@@ -36,6 +36,9 @@
   const lineOf = (p) => collection(p.collection).lines.find((l) => l.id === p.line);
   const availableFabrics = DATA.fabrics.filter((f) => f.status !== 'agotada');
   const defaultFabric = (i = 0) => availableFabrics[i % availableFabrics.length].id;
+  const fabricsFor = (p) => (p && p.fabricList === 'sash' ? DATA.sashFabrics : DATA.fabrics);
+  const fabricById = (id) => byId(DATA.fabrics, id) || byId(DATA.sashFabrics || [], id);
+  const defaultFabricFor = (p, i = 0) => { const list = fabricsFor(p).filter((f) => f.status !== 'agotada'); return list[i % list.length].id; };
 
   /** Aplica el idioma al catálogo conservando el español original. */
   function applyDataLang() {
@@ -54,6 +57,7 @@
     DATA.charms.forEach((x) => pick(x, ['name'], named(D.charms, x.id)));
     DATA.threadColors.forEach((x) => pick(x, ['name'], named(D.threads, x.id)));
     DATA.embroideryFonts.forEach((x) => pick(x, ['name'], named(D.fonts, x.id)));
+    (DATA.sashFabrics || []).forEach((x) => pick(x, ['name'], named(D.sashFabrics, x.id)));
     [[DATA.handleColors, D.handles], [DATA.towelColors, D.towels], [DATA.biasColors, D.bias], [DATA.zipperColors, D.zippers], [DATA.zipPullers, D.pullers]].forEach(([list, map]) => list.forEach((x) => pick(x, ['name'], named(map, x.id))));
     Object.entries(DATA.ribbons).forEach(([m, list]) => list.forEach((x) => pick(x, ['name'], named((D.ribbons || {})[m], x.id))));
   }
@@ -128,7 +132,7 @@
     if (!r.ok) throw new Error('api ' + r.status);
     return r.json();
   }
-  const packPct = () => (customer && customer.club ? CFG.pack.clubPercent || CFG.pack.discountPercent : CFG.pack.discountPercent);
+  const packPct = () => CFG.pack.discountPercent;
   const firstPct = () => (CFG.firstOrder && CFG.firstOrder.discountPercent) || 0;
 
   /* Telas de cada pieza (exterior, interior, volante…). Volantes opcionales: +CFG.ruffles.price */
@@ -176,10 +180,12 @@
       }
     }
     discount = Math.round(discount * 100) / 100;
-    const firstDiscount = customer && customer.first && units.length ? Math.round((subtotal - discount) * firstPct()) / 100 : 0;
-    /* 5 % por haber invitado a una amiga (lo decide el servidor) */
-    const referralDiscount = customer && customer.referral && !customer.first && units.length ? Math.round((subtotal - discount) * CFG.club.referralPercent) / 100 : 0;
-    return { units: units.length, subtotal, discount, firstDiscount, referralDiscount, total: subtotal - discount - firstDiscount - referralDiscount, discountedUid, note, pct: packPct() };
+    /* Primera compra: 10 % si el pedido supera el mínimo. No es acumulable con
+     * el pack: se aplica el descuento mayor. */
+    const firstMin = (CFG.firstOrder && CFG.firstOrder.minTotal) || 0;
+    let firstDiscount = customer && customer.first && units.length && subtotal > firstMin ? Math.round(subtotal * firstPct()) / 100 : 0;
+    if (firstDiscount && firstDiscount >= discount) { discount = 0; discountedUid = null; } else firstDiscount = 0;
+    return { units: units.length, subtotal, discount, firstDiscount, referralDiscount: 0, total: subtotal - discount - firstDiscount, discountedUid, note, pct: packPct() };
   }
 
   /* ===================== RUTAS ===================== */
@@ -222,7 +228,7 @@
   function openMore() {
     openModal(`<h2 id="modal-title">${t('Colecciones')}</h2>
       <ul class="more-list">${DATA.collections.map((c) => `<li><a href="#/coleccion/${c.id}" data-close><span class="more-img">${collImg(c.id, 160, 160)}</span><span><strong>${esc(c.name)}</strong><small>${esc(c.tagline)}</small></span>${icon('arrow')}</a></li>`).join('')}
-        <li><a href="#/?s=club" data-close><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>Club Detallarte</strong><small>${t('{pct} % en packs en vez del {base} %', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</small></span>${icon('arrow')}</a></li>
+        <li><a href="#/?s=club" data-close><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>Club Detallarte</strong><small>${t('Mucho más que comprar')}</small></span>${icon('arrow')}</a></li>
         <li><button type="button" class="more-idea" data-idea><span class="more-img more-ico">${icon('sparkle')}</span><span><strong>${t('Pide tu idea')}</strong><small>${t('Cuéntanos lo que imaginas')}</small></span>${icon('arrow')}</button></li>
         <li><a href="#/encargo" data-close><span class="more-img more-ico">${icon('bag')}</span><span><strong>${t('Mi encargo')}</strong><small>${t('{n} piezas', { n: pack.count() })}</small></span>${icon('arrow')}</a></li></ul>`, 'sheet');
   }
@@ -246,7 +252,7 @@
     return Art.scene([{ product: p, cfg, w: opts.pw || W * .95, x: W / 2, y: opts.py || H * .5 }], { studio: true, tone: 'sand', w: W, h: H, label: p.name });
   }
   function productCard(p, i = 0) {
-    const fab = baseSlots(p).map((_, j) => defaultFabric(i + j * 3));
+    const fab = baseSlots(p).map((_, j) => defaultFabricFor(p, i + j * 3));
     return `<a class="p-card reveal" href="#/producto/${p.id}" data-price="${p.price}" data-line="${p.line}">
       <div class="p-media">${productImage(p, { fabrics: fab }, { original: true })}<span class="p-badges">${p.isNew ? '<span class="p-badge p-new">NEW</span>' : ''}${p.embroidery ? `<span class="p-badge">${icon('needle')}${t(p.embroidery === 'custom' ? 'Bordado personalizado' : 'Bordable')}</span>` : ''}</span><span class="p-quick">${t('Personalizar')}</span></div>
       <h3>${esc(p.name)}</h3>
@@ -402,22 +408,28 @@
 
     <section class="container section-sm" id="club">
       <ul class="perks-grid">
-        <li class="perk reveal"><span class="perk-big">${firstPct()}%</span><h3>${t('Primera compra')}</h3><p>${t('Te damos la bienvenida con un {pct} % de descuento en tu primer encargo, sea del importe que sea.', { pct: firstPct() })}</p></li>
-        <li class="perk perk-club reveal"><span class="perk-big">${CFG.pack.clubPercent}%</span><h3>Club Detallarte</h3>
+        <li class="perk reveal"><span class="perk-ico" aria-hidden="true">${icon('bag')}</span><span class="perk-big">${firstPct()}%</span><h3 class="perk-pill">${t('Primera compra')}</h3>
+          <p class="perk-lead">${t('¡Te damos la bienvenida a Detallarte!')}</p>
+          <p>${t('Disfruta de un {pct} % de descuento en tu primer pedido.', { pct: firstPct() })}</p>
+          <span class="perk-tag">${icon('tag')} ${t('En compras superiores a {min}', { min: money(CFG.firstOrder.minTotal) })}</span></li>
+        <li class="perk perk-club reveal"><span class="perk-ico" aria-hidden="true">${icon('gift')}</span><span class="perk-big">${CFG.pack.discountPercent}%</span><h3 class="perk-pill">${t('Crea tu pack')}</h3>
+          <p>${t('Combina dos o más piezas de nuestras colecciones y consigue un {pct} % de descuento.', { pct: CFG.pack.discountPercent })}</p></li>
+        <li class="perk reveal"><span class="perk-ico" aria-hidden="true">${icon('heart')}</span><h3 class="perk-club-title">Club Detallarte</h3>
+          <p class="perk-lead"><em>${t('Mucho más que comprar, formar parte de Detallarte.')}</em></p>
           <ul class="perk-list">
-            <li>${icon('check')}<span>${t('{pct} % de descuento en packs en vez del {base} %.', { pct: CFG.pack.clubPercent, base: CFG.pack.discountPercent })}</span></li>
-            <li>${icon('check')}<span>${t('A partir de la segunda compra (pedido mínimo de {min} en la primera).', { min: money(CFG.club.minPurchase) })}</span></li>
-            <li>${icon('heart')}<span>${t('Invita a una amiga al Club Detallarte y te llevas un {pct} % de descuento en tu siguiente compra.', { pct: CFG.club.referralPercent })}</span></li>
+            <li>${icon('star')}<span>${t('Acceso anticipado a nuevas colecciones.')}</span></li>
+            <li>${icon('gift')}<span>${t('Detalles sorpresa en tus pedidos.')}</span></li>
+            <li>${icon('tag')}<span>${t('Descuentos exclusivos en campañas especiales.')}</span></li>
           </ul></li>
-        <li class="perk reveal"><span class="perk-big">${CFG.pack.discountPercent}%</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina 2 o más piezas de cualquier colección y te descontamos un {pct} % del total del encargo.', { pct: CFG.pack.discountPercent })}</p></li>
       </ul>
+      <p class="perks-note"><span aria-hidden="true">${icon('heart')}</span>${t('Los descuentos no son acumulables.')}</p>
     </section>
 
     <section class="container section-sm" id="como-funciona">
       ${panelHead('Cómo encargar')}
       <ol class="steps">
         <li class="reveal"><span class="step-ico">${icon('heart')}</span><span class="step-n">01</span><h3>${t('Elige')}</h3><p>${t('Recorre las colecciones y escoge tus piezas.')}</p></li>
-        <li class="reveal"><span class="step-ico">${icon('needle')}</span><span class="step-n">02</span><h3>${t('Personaliza')}</h3><p>${t('Tela, iniciales bordadas y charms, con vista previa al momento.')}</p></li>
+        <li class="reveal"><span class="step-ico">${icon('needle')}</span><span class="step-n">02</span><h3>${t('Personaliza')}</h3><p>${t('Telas, volantes, cintas y bordado, con vista previa al momento.')}</p></li>
         <li class="reveal"><span class="step-ico">${icon('gift')}</span><span class="step-n">03</span><h3>${t('Crea tu pack')}</h3><p>${t('Combina colecciones y te aplicamos un {pct} % de descuento.', { pct: packPct() })}</p></li>
         <li class="reveal"><span class="step-ico">${icon('mail')}</span><span class="step-n">04</span><h3>${t('¡Lo quiero!')}</h3><p>${t('Sin pagos en la web: te escribimos para confirmar telas, plazos y envío.')}</p></li>
       </ol>
@@ -527,10 +539,10 @@
     const editing = query.get('editar') && pack.items.find((x) => x.uid === query.get('editar') && x.productId === id);
     const st = editing
       ? { fabrics: [...editing.fabrics], embOn: !!editing.embroidery?.text, emb: { text: '', font: 'script', thread: 'blanco', threads: [], ...(editing.embroidery || {}) }, charms: new Set(editing.charms || []), qty: editing.qty, notes: editing.notes || '', ribbon: editing.ribbon ? { ...editing.ribbon } : null, ruffle: !!editing.ruffle, opts: { ...(editing.opts || {}) } }
-      : { fabrics: allSlots(p).map((_, j) => defaultFabric(j * 5)), ruffle: false, opts: {}, embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '', ribbon: null };
+      : { fabrics: allSlots(p).map((_, j) => defaultFabricFor(p, j * 5)), ruffle: false, opts: {}, embOn: p.embroidery === 'name' || p.embroidery === 'custom', emb: { text: p.embroidery === 'name' ? 'Lucía' : '', font: 'script', thread: p.embroidery === 'name' ? 'rosa' : 'blanco', threads: p.embroidery === 'custom' ? ['rosa', 'salvia'] : [] }, charms: new Set(), qty: 1, notes: '', ribbon: null };
     st.emb.font = 'script';   // una sola letra: el bordado es a mano
     if (p.ribbon && (!st.ribbon || !p.ribbon.includes(st.ribbon.mat))) st.ribbon = { mat: p.ribbon[0], color: DATA.ribbons[p.ribbon[0]][0].id };
-    allSlots(p).forEach((_, j) => { if (!st.fabrics[j]) st.fabrics[j] = defaultFabric(j * 5); });
+    allSlots(p).forEach((_, j) => { if (!st.fabrics[j]) st.fabrics[j] = defaultFabricFor(p, j * 5); });
     /* colores de toalla, bies y cremallera (por defecto, el primero de cada lista) */
     const OPTS = [
       p.towel && { key: 'towel', list: DATA.towelColors, label: 'Color de la toalla' },
@@ -555,12 +567,12 @@
     const allPicked = () => p.fixedFabric || activeSlots().every((_, i) => st.pick[i]);
     if (p.embroidery === 'custom' && !st.emb.threads.length) st.emb.threads = [st.emb.thread || 'rosa'];
     const isCustom = p.embroidery === 'custom';
-    const hasCharms = p.charms !== false;
+    const hasCharms = false;   // ya no se ofrecen charms
     let secN = 0;
     const num = () => String(++secN).padStart(2, '0');
 
     const fabricGroup = (slot) => `<div class="swatches" role="radiogroup" aria-label="${esc(t(allSlots(p)[slot].label))}">
-      ${DATA.fabrics.map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.pick[slot] && st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
+      ${fabricsFor(p).map((f) => `<button type="button" class="swatch" role="radio" data-slot="${slot}" data-fabric="${f.id}" aria-checked="${st.pick[slot] && st.fabrics[slot] === f.id}" ${f.status === 'agotada' ? 'disabled' : ''} title="${esc(f.name)} · ${statusLabel(f.status)}">${Art.swatch(f.id)}<span class="sr-only">${esc(f.name)}</span>${f.status === 'ultimos' ? '<i class="sw-flag" aria-hidden="true">!</i>' : ''}</button>`).join('')}
     </div><p class="sw-name" data-sw-name="${slot}"></p>`;
 
     const isName = p.embroidery === 'name';
@@ -575,7 +587,7 @@
       <div class="threads" role="radiogroup" aria-label="${t('Color de la cinta')}" id="ribbon-colors">${ribbonDots()}</div>
       <p class="sw-name" id="ribbon-name"></p>`;
     const ribbonDots = () => DATA.ribbons[st.ribbon.mat].map((r) => `<button type="button" class="thread" role="radio" data-ribbon="${r.id}" aria-checked="${st.ribbon.color === r.id}" title="${esc(r.name)}"><span class="dot" style="--c:${r.hex}"></span><span class="sr-only">${esc(r.name)}</span></button>`).join('');
-    const avail = DATA.fabrics.filter((f) => f.status !== 'agotada').length;
+    const avail = fabricsFor(p).filter((f) => f.status !== 'agotada').length;
 
     const related = DATA.products.filter((x) => x.line === p.line && x.id !== p.id).concat(DATA.products.filter((x) => x.collection !== p.collection && x.price < 40).slice(0, 3)).slice(0, 4);
 
@@ -710,12 +722,14 @@
       const model = p.models && byId(p.models, st.model);
       $('#preview', root).innerHTML = noPrev
         ? Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })
+        : st.view === 'foto' && p.realPhotos
+        ? `<img class="photo preview-photo" src="${esc(p.realPhotos[st.photoIdx || 0])}" alt="${esc(p.name)}"><div class="photo-switch" role="group" aria-label="${t('Foto real')}">${p.realPhotos.map((src, i) => `<button type="button" class="chip" data-photo="${i}" aria-pressed="${(st.photoIdx || 0) === i}">${t(i ? 'Interior' : 'Exterior')}</button>`).join('')}</div>`
         : st.view === 'foto' && model
         ? `<img class="photo preview-photo" src="${esc(model.photo)}" alt="${esc(p.name)} · ${esc(t(model.name))}">`
         : st.view === 'foto'
         ? Art.photo(p, {}, { label: p.name, fit: 'xMidYMid meet' })
         : Art.scene([{ product: p, cfg, x: 250, y: 262, w: 430 }], { studio: true, tone: 'sand', w: 500, h: 540, fit: 'xMidYMid meet', label: t('Vista previa: {name}', { name: p.name }) });
-      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? t('Elige una tela y la verás en la pieza') : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (byId(DATA.fabrics, f) || { name: f }).name).join(' + ');
+      const fNames = p.fixedFabric ? t('Tela especial para bordado') : !item.fabrics.length ? '' : !anyPicked ? t('Elige una tela y la verás en la pieza') : item.fabrics.filter((f, i) => st.pick[i]).map((f) => (fabricById(f) || { name: f }).name).join(' + ');
       OPTS.forEach((o) => { const el = $(`[data-opt-name="${o.key}"]`, root); if (el) el.textContent = optName(o.list, st.opts[o.key]); });
       const rb = item.ribbon && byId(DATA.ribbons[item.ribbon.mat], item.ribbon.color);
       const rn = $('#ribbon-name', root);
@@ -725,7 +739,7 @@
       const tn = $('#thread-names', root);
       if (tn) tn.textContent = st.emb.threads.map((id) => byId(DATA.threadColors, id).name).join(' · ');
       $('#preview-caption', root).textContent = `${fNames}${item.ruffle ? ` · ${t('con volantes')}` : ''}${rb ? ` · ${t('cinta')} ${rb.name.toLowerCase()}` : ''}${item.embroidery ? ` · «${item.embroidery.text.replace(/\n+/g, ' / ')}»` : ''}${item.charms.length ? ` · ${item.charms.length} charm${item.charms.length > 1 ? 's' : ''}` : ''}`;
-      $$('[data-sw-name]', root).forEach((el) => { if (!st.pick[+el.dataset.swName]) { el.textContent = t('Toca una tela para verla en el dibujo'); return; } const f = byId(DATA.fabrics, st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
+      $$('[data-sw-name]', root).forEach((el) => { if (!st.pick[+el.dataset.swName]) { el.textContent = t('Toca una tela para verla en el dibujo'); return; } const f = fabricById(st.fabrics[+el.dataset.swName]); el.innerHTML = `${esc(f.name)}<span class="status-${f.status}" style="color:var(${f.status === 'ultimos' ? '--warn-ink' : '--sage-ink'})">${statusLabel(f.status)}</span>`; });
       const u = unitPrice(item);
       $('#unit-price', root).textContent = money(u);
       $('#preview-price', root).textContent = money(u * st.qty);
@@ -735,7 +749,7 @@
       const rc = ruffleCost(p, item);
       if (rc) extras.push(`${t('volantes')} ${money(rc)}`);
       const cc = u - p.price - ec - rc;
-      if (cc) extras.push(`charms ${money(cc)}`);
+
       $('#price-breakdown', root).textContent = extras.length ? `${t('base')} ${money(p.price)} + ${extras.join(' + ')}` : '';
       $('#qty', root).textContent = st.qty;
     }
@@ -782,6 +796,7 @@
           const q = e.target.closest('[data-qty]');
           if (q) { st.qty = Math.max(1, Math.min(99, st.qty + +q.dataset.qty)); refresh(root); }
         });
+        $('#preview', root).addEventListener('click', (e) => { const b = e.target.closest('[data-photo]'); if (b) { st.photoIdx = +b.dataset.photo; refresh(root); } });
         $$('[data-view]', root).forEach((b) => b.addEventListener('click', () => { st.view = b.dataset.view; $$('[data-view]', root).forEach((x) => x.setAttribute('aria-checked', x === b)); refresh(root); }));
         const rOn = $('#ruffle-on', form);
         if (rOn) rOn.addEventListener('change', () => { st.ruffle = rOn.checked; $('.ruffle-fields', form).hidden = !st.ruffle; refresh(root); });
@@ -930,12 +945,11 @@
               <div><dt>${t('Artículos')}</dt><dd>${tot.units}</dd></div>
               <div><dt>${t('Envío')}</dt><dd class="muted">${t('Se confirma por email')}</dd></div>
               <div><dt>Subtotal</dt><dd>${money(tot.subtotal)}</dd></div>
-              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${customer && customer.club ? t('Descuento pack Club') : t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
+              <div class="disc ${tot.discount ? '' : 'off'}"><dt>${t('Descuento pack')} <small>${tot.discount ? esc(tot.note) : t('desde {n} artículos', { n: CFG.pack.minItems })}</small></dt><dd>${tot.discount ? '−' + money(tot.discount) : '—'}</dd></div>
               ${tot.firstDiscount ? `<div class="disc"><dt>${t('Primera compra')} <small>−${firstPct()} %</small></dt><dd>−${money(tot.firstDiscount)}</dd></div>` : ''}
-              ${tot.referralDiscount ? `<div class="disc"><dt>${t('Por invitar a una amiga')} <small>−${CFG.club.referralPercent} %</small></dt><dd>−${money(tot.referralDiscount)}</dd></div>` : ''}
               <div class="total"><dt>${t('Total estimado')}</dt><dd>${money(tot.total)}</dd></div>
             </dl>
-            <p class="perks-info">${icon('sparkle')}<span>${t('¿Primera compra? Tienes un {first} % de descuento. ¿Eres del Club? Tu pack tiene un {club} %. Se aplican solos al hacer el encargo: te reconocemos por tu email o teléfono.', { first: firstPct(), club: CFG.pack.clubPercent })}</span></p>
+            <p class="perks-info">${icon('sparkle')}<span>${t('¿Primera compra de más de {min}? Tienes un {first} % de descuento (no acumulable con el del pack). Se aplica solo al hacer el encargo: te reconocemos por tu email o teléfono.', { first: firstPct(), min: money(CFG.firstOrder.minTotal) })}</span></p>
             <p class="hint">${t('Gastos de envío y plazos de confección se confirman por email según disponibilidad de telas.')}</p>
             <button class="btn btn-lg btn-block btn-love" type="button" id="want-btn">${t('¡Lo quiero!')} ${icon('heart')}</button>
             <button class="link link-danger" type="button" id="clear-btn">${t('Vaciar encargo')}</button>
@@ -991,7 +1005,7 @@
   function describeItem(it) {
     const p = product(it.productId);
     const out = [];
-    const fname = (f) => byId(DATA.fabrics, f)?.name || f;
+    const fname = (f) => fabricById(f)?.name || f;
     if (p.fixedFabric) out.push([t('Tela'), t('Tela especial para bordado')]);
     else slotsOf(p, it.ruffle).forEach((sl, i) => { if (it.fabrics[i]) out.push([t(sl.label), fname(it.fabrics[i])]); });
     if (p.models && it.model) out.push([t('Modelo'), t((byId(p.models, it.model) || { name: it.model }).name)]);
@@ -1014,7 +1028,7 @@
     } else if (p.embroidery) out.push([t('Bordado'), t('Sin bordado')]);
     if (it.ribbon) { const r = byId(DATA.ribbons[it.ribbon.mat] || [], it.ribbon.color); out.push([t('Cinta'), `${matName(it.ribbon.mat)} · ${r ? r.name : it.ribbon.color}`]); }
     if (p.packOf) out.push([t('Packs'), t('{q} × {n} cruces', { q: it.qty, n: p.packOf })]);
-    if (p.charms !== false) out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : t('Ninguno')]);
+    if (false) out.push(['Charms', it.charms && it.charms.length ? it.charms.map((c) => byId(DATA.charms, c)?.name).join(', ') : t('Ninguno')]);
     if (it.notes) out.push([t('Notas'), it.notes]);
     return out;
   }
@@ -1023,11 +1037,12 @@
   let orderRef = null;
   function orderSummaryHtml() {
     const tot = totals(pack.items);
-    const perk = customer == null ? '' : customer.first
+    const perk = customer == null ? '' : customer.first && tot.firstDiscount
       ? `<span class="ord-perk">${icon('sparkle')} ${t('¡Es tu primera compra! Te aplicamos un {pct} % de bienvenida.', { pct: firstPct() })}</span>`
-      : customer.club ? `<span class="ord-perk">${icon('sparkle')} ${t('Eres del Club Detallarte: tu pack tiene un {pct} % de descuento.', { pct: CFG.pack.clubPercent })}</span>` : '';
-    const ref = customer && customer.referral && !customer.first ? `<span class="ord-perk">${icon('heart')} ${t('Gracias por invitar a una amiga: tienes un {pct} % de descuento en este encargo.', { pct: CFG.club.referralPercent })}</span>` : '';
-    const disc = tot.discount + tot.firstDiscount + tot.referralDiscount;
+      : customer.first ? `<span class="ord-perk">${icon('sparkle')} ${t('¡Es tu primera compra! El {pct} % de bienvenida se aplica en pedidos de más de {min}.', { pct: firstPct(), min: money(CFG.firstOrder.minTotal) })}</span>`
+      : customer.club ? `<span class="ord-perk">${icon('heart')} ${t('Eres del Club Detallarte. ¡Gracias por volver!')}</span>` : '';
+    const ref = '';
+    const disc = tot.discount + tot.firstDiscount;
     return `${pack.items.map((it) => `<span>${it.qty} × ${esc(product(it.productId).name)}</span>`).join('')}${perk}${ref}<strong>${t('Total estimado')}: ${money(tot.total)}${disc ? ` <small>${t('(incluye −{amount} de descuento)', { amount: money(disc) })}</small>` : ''}</strong>`;
   }
   /** Comprueba (sin guardar nada) si es su primera compra o si es del Club. */
@@ -1059,7 +1074,6 @@
             <select id="o-pref" name="contacto"><option value="Email">Email</option><option value="WhatsApp">WhatsApp</option><option value="Teléfono">${t('Teléfono')}</option></select></div>
         </div>
         <div class="field"><label for="o-msg">${t('Comentarios')}</label><textarea id="o-msg" name="comentarios" rows="3" placeholder="${t('Evento, regalo, dudas sobre telas…')}"></textarea></div>
-        <div class="field"><label for="o-ref">${t('¿Te ha invitado una amiga? Escribe su email o teléfono (opcional)')}</label><input id="o-ref" name="invita" autocomplete="off" enterkeyhint="done"></div>
         <p class="hint">${t('Con tu email y teléfono reconocemos si es tu primera compra o si eres del Club, y te aplicamos el descuento solo.')}</p>
         <label class="check"><input type="checkbox" name="privacidad" required> ${t('Acepto que Detallarte use mis datos para gestionar este encargo y aplicar las ventajas del Club.')} *</label>
         <button class="btn btn-lg btn-block btn-love" type="submit">${icon('heart')} ${t('Enviar mi encargo')}</button>
@@ -1112,9 +1126,7 @@
     L.push(`Contacto preferido: ${c.contacto}`, `Idioma de la web: ${clientLang === 'en' ? 'Inglés (responder en inglés)' : 'Español'}`);
     const prev = customer && customer.previous && customer.previous.length ? ` (encargos anteriores: ${customer.previous.join(', ')})` : '';
     if (customer == null || customer.unverified) L.push('Club / primera compra: no se ha podido comprobar automáticamente (revisar a mano).');
-    else L.push(`Primera compra: ${customer.first ? 'sí (−' + firstPct() + ' % de bienvenida)' : 'no' + prev}`, `Club Detallarte: ${customer.club ? 'sí, socia (pack al ' + CFG.pack.clubPercent + ' %)' : 'no'}`);
-    if (customer && customer.referral && !customer.first) L.push(`Descuento por invitar a una amiga: sí (−${CFG.club.referralPercent} %)`);
-    if (c.invita) L.push(`Invitada por: ${c.invita} ${customer && customer.referred ? `(es clienta: se le aplicará solo un ${CFG.club.referralPercent} % en su siguiente encargo)` : customer && customer.first ? '(no consta como clienta con ese email o teléfono: revisar a mano)' : '(no es su primera compra: no genera descuento)'}`);
+    else L.push(`Primera compra: ${customer.first ? (tot.firstDiscount ? 'sí (−' + firstPct() + ' % de bienvenida)' : 'sí (pedido de ' + money(CFG.firstOrder.minTotal) + ' o menos: sin descuento de bienvenida)') : 'no' + prev}`, `Club Detallarte: ${customer.club ? 'sí, socia' : 'no'}`);
     L.push('');
     L.push('PRODUCTOS', '-'.repeat(40));
     pack.items.forEach((it, i) => {
@@ -1129,9 +1141,8 @@
     });
     L.push('-'.repeat(40));
     L.push(`Artículos: ${tot.units}`, `Subtotal: ${money(tot.subtotal)}`);
-    L.push(`Descuento pack${customer && customer.club ? ' (Club)' : ''}: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : 'no aplica'}`);
+    L.push(`Descuento pack: ${tot.discount ? '−' + money(tot.discount) + ' (' + tot.note + ')' : tot.firstDiscount && tot.units >= CFG.pack.minItems ? 'no (se aplica el de primera compra, no son acumulables)' : 'no aplica'}`);
     if (tot.firstDiscount) L.push(`Descuento primera compra: −${money(tot.firstDiscount)} (${firstPct()} %)`);
-    if (tot.referralDiscount) L.push(`Descuento por invitar a una amiga: −${money(tot.referralDiscount)} (${CFG.club.referralPercent} %)`);
     L.push(`TOTAL ESTIMADO: ${money(tot.total)}`, '');
     if (c.comentarios) L.push('COMENTARIOS', c.comentarios, '');
     L.push('Envío y plazos pendientes de confirmar con el cliente según disponibilidad de telas.');
@@ -1150,7 +1161,7 @@
     btn0.disabled = true; btn0.textContent = t('Enviando…');
     try {
       if (customer == null) customer = await apiPost('api/cliente', { email: c.email, telefono: c.telefono });
-      const res0 = await apiPost('api/pedido', { ref, email: c.email, telefono: c.telefono, total: totals(pack.items).total, invita: c.invita || '' });
+      const res0 = await apiPost('api/pedido', { ref, email: c.email, telefono: c.telefono, total: totals(pack.items).total, invita: '' });
       customer = res0;
     } catch (err) { customer = customer ? { ...customer, unverified: true } : null; }
     const { text, totals: tot, subject } = withLang('es', () => { const r = buildOrderText(ref, c, clientLang); return { ...r, subject: `Nuevo encargo ${ref} · ${c.nombre} · ${money(r.totals.total)}` }; });
@@ -1159,7 +1170,7 @@
     btn.disabled = true; btn.textContent = t('Enviando…');
     const res = await sendEmail({
       subject,
-      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: customer == null ? 'Sin comprobar' : customer.club ? 'Socia' : 'No', invitada_por: c.invita || '-', primera_compra: customer == null ? 'Sin comprobar' : customer.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
+      fields: { referencia: ref, idioma: clientLang === 'en' ? 'Inglés' : 'Español', nombre: c.nombre, email: c.email, telefono: c.telefono || '-', ciudad: c.ciudad || '-', fecha_deseada: c.fecha || '-', contacto_preferido: c.contacto, club: customer == null ? 'Sin comprobar' : customer.club ? 'Socia' : 'No', primera_compra: customer == null ? 'Sin comprobar' : customer.first ? 'Sí' : 'No', total_estimado: withLang('es', () => money(tot.total)), encargo: text },
       text,
       replyTo: c.email,
     });

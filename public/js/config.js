@@ -83,12 +83,12 @@ window.DETALLARTE_CONFIG = {
      * 'cheapest'   → 5 % sobre el artículo de menor precio del pack
      * 'additional' → 5 % sobre todos los artículos excepto el de mayor precio */
     discountMode: 'total',
-    clubPercent: 10, // socias del Club Detallarte: 10 % en los packs en vez del 5 %
   },
-  /* Club Detallarte: se entra tras una compra de al menos minPurchase €;
-   * invitar a una amiga da referralPercent % extra en la siguiente compra. */
-  club: { minPurchase: 50, referralPercent: 5 },
-  /* Descuento de bienvenida: se aplica sobre el total del primer encargo
-   * (la clienta lo marca y Detallarte lo confirma al responder). */
-  firstOrder: { discountPercent: 15 },
+  /* Club Detallarte: ya no tiene descuento propio. Sus ventajas son acceso
+   * anticipado a colecciones, detalles sorpresa y descuentos en campañas. */
+  club: { minPurchase: 50 },
+  /* Descuento de bienvenida: 10 % en el primer pedido si supera minTotal €.
+   * Los descuentos NO son acumulables: si se aplica el de primera compra,
+   * no se aplica el del pack (se aplica el mayor). */
+  firstOrder: { discountPercent: 10, minTotal: 50 },
 };
