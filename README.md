@@ -32,6 +32,17 @@ Es una web estática (HTML + CSS + JavaScript, sin dependencias ni paso de compi
 - Los datos se guardan en un Durable Object con SQLite que Cloudflare crea solo al publicar (incluido en el plan gratuito). No se guardan emails ni teléfonos, solo una huella cifrada (SHA-256) para reconocerlos.
 - El email del encargo indica si es primera compra, si es del Club y los encargos anteriores, para que lo puedas comprobar.
 
+## Panel de administración (`/admin`)
+
+El panel está en el repositorio **detallarte-back** (otro Worker, `detallarte-back`) y se conecta a esta web con un *service binding* (`BACK` en `wrangler.jsonc`). Este Worker le reenvía:
+
+- `/admin` → el panel, en el mismo dominio que la web (`https://tudominio.com/admin`);
+- `/js/config.js`, `/js/data.js`, `/js/i18n.js` → el catálogo, la configuración y los textos **se gestionan desde el panel**. Si el panel no responde, se usan los archivos de `public/js/` como copia de seguridad (puedes actualizarlos con «Descargar» en el panel › Publicar y copias);
+- `/uploads/*` → las fotos subidas desde el panel;
+- `/api/encargos` y `/api/mensajes` → la web guarda ahí cada encargo, mensaje de contacto e idea propia (además del email de siempre), para gestionarlos desde el panel.
+
+**Orden al publicar:** primero `detallarte-back` y después esta web. El dominio propio se añade a **este** Worker: `detallarte` › **Settings** › **Domains & Routes** › **Add** › **Custom domain**.
+
 ## Ver la web en local
 
 ```bash

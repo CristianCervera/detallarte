@@ -4,6 +4,8 @@
 // - src/worker.js  → pequeña API (/api/*): Club automático y artículo más visitado.
 //   Los datos se guardan en un Durable Object con SQLite que Cloudflare crea
 //   solo al publicar (incluido en el plan gratuito).
+// - BACK          → el Worker "detallarte-back" (panel en /admin, catálogo
+//   editable, encargos y mensajes). Debe estar publicado antes que este.
 {
   "name": "detallarte",
   "main": "src/worker.js",
@@ -11,10 +13,11 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/uploads/*", "/js/config.js", "/js/data.js", "/js/i18n.js"]
   },
   "durable_objects": {
     "bindings": [{ "name": "STORE", "class_name": "Store" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "services": [{ "binding": "BACK", "service": "detallarte-back" }]
 }

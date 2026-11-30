@@ -157,9 +157,36 @@ async function api(request, env, path) {
   return json({ error: 'not found' }, 404);
 }
 
+/* ---------- Panel de administración (Worker detallarte-back) ----------
+ * El panel vive en otro Worker y se conecta aquí con un «service binding» (BACK),
+ * así queda en el mismo dominio: tudominio.com/admin.
+ * Además, el catálogo, la configuración y los textos (js/config.js, js/data.js,
+ * js/i18n.js) se sirven desde el panel; si no responde, se usan los archivos
+ * de public/js como copia de seguridad. */
+const BACK_PATHS = /^\/(admin(\/.*)?|uploads\/.*|api\/(encargos|mensajes|content))$/;
+const DATA_FILES = /^\/js\/(config|data|i18n)\.js$/;
+
+async function fromBack(request, env, url) {
+  if (!env.BACK) return null;
+  if (BACK_PATHS.test(url.pathname)) return env.BACK.fetch(request);
+  if (DATA_FILES.test(url.pathname) && request.method === 'GET') {
+    try {
+      const r = await env.BACK.fetch(new Request(url.origin + url.pathname, { headers: { accept: 'application/javascript' } }));
+      if (r.ok) {
+        const res = new Response(r.body, r);
+        res.headers.set('cache-control', 'no-cache');
+        return res;
+      }
+    } catch (e) { /* se usa el archivo de public/js */ }
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const back = await fromBack(request, env, url);
+    if (back) return back;
     if (url.pathname.startsWith('/api/')) {
       try { return await api(request, env, url.pathname); } catch (e) { return json({ error: 'server' }, 500); }
     }

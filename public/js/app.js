@@ -132,6 +132,11 @@
     if (!r.ok) throw new Error('api ' + r.status);
     return r.json();
   }
+  /* Copia del encargo o mensaje para el panel de administración (/admin).
+   * No bloquea nada: si el panel no responde, el email se envía igual. */
+  function saveToPanel(path, data) {
+    try { fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), keepalive: true }).catch(() => {}); } catch (e) { /* sin panel */ }
+  }
   const packPct = () => CFG.pack.discountPercent;
   const firstPct = () => (CFG.firstOrder && CFG.firstOrder.discountPercent) || 0;
 
@@ -1165,6 +1170,14 @@
       customer = res0;
     } catch (err) { customer = customer ? { ...customer, unverified: true } : null; }
     const { text, totals: tot, subject } = withLang('es', () => { const r = buildOrderText(ref, c, clientLang); return { ...r, subject: `Nuevo encargo ${ref} · ${c.nombre} · ${money(r.totals.total)}` }; });
+    withLang('es', () => saveToPanel('api/encargos', {
+      ref, nombre: c.nombre, email: c.email, telefono: c.telefono, direccion: c.ciudad || '', idioma: clientLang,
+      items: pack.items.map((it) => ({ productId: it.productId, name: product(it.productId)?.name || it.productId, qty: it.qty, price: unitPrice(it), options: describeItem(it).map(([k, v]) => `${k}: ${v}`).join(' · ') })),
+      subtotal: tot.subtotal, total: tot.total,
+      descuento: tot.firstDiscount ? `${firstPct()} % primera compra (−${money(tot.firstDiscount)})` : tot.discount ? `${tot.pct} % pack (−${money(tot.discount)})` : '',
+      notas: [c.fecha && `Para cuándo: ${c.fecha}`, c.contacto && `Contacto preferido: ${c.contacto}`].filter(Boolean).join('\n'),
+      texto: text,
+    }));
     const btn = $('button[type="submit"]', form);
     const status = $('.form-status', form);
     btn.disabled = true; btn.textContent = t('Enviando…');
@@ -1202,6 +1215,7 @@
     const status = $('.form-status', form);
     btn.disabled = true;
     const text = `MENSAJE DE CONTACTO\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}\n\n${c.mensaje}`;
+    saveToPanel('api/mensajes', { tipo: 'contacto', nombre: c.nombre, email: c.email, mensaje: c.mensaje, idioma: LANG });
     const res = await sendEmail({ subject: `Contacto web · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, mensaje: c.mensaje }, text, replyTo: c.email });
     btn.disabled = false;
     if (res.ok) {
@@ -1248,6 +1262,7 @@
       const btn = $('button[type="submit"]', form), status = $('.form-status', form);
       btn.disabled = true; btn.textContent = t('Enviando…');
       const text = `IDEA PROPIA (pedir valoración)\n\nNombre: ${c.nombre}\nEmail: ${c.email}\nTeléfono: ${c.telefono}\nIdioma de la web: ${LANG === 'en' ? 'Inglés' : 'Español'}\nTipo de pieza: ${c.tipo}\nPara cuándo: ${c.fecha || '-'}\nMedidas / telas / colores: ${c.detalles || '-'}\n\nLO QUE QUIERE:\n${c.idea}`;
+      saveToPanel('api/mensajes', { tipo: 'idea', nombre: c.nombre, email: c.email, telefono: c.telefono, mensaje: c.idea, tipo_pieza: c.tipo, para_cuando: c.fecha || '-', detalles: c.detalles || '-', idioma: LANG });
       const res = await sendEmail({ subject: `Idea propia · ${c.nombre}`, fields: { nombre: c.nombre, email: c.email, telefono: c.telefono, idioma: LANG === 'en' ? 'Inglés' : 'Español', tipo: c.tipo, fecha: c.fecha || '-', detalles: c.detalles || '-', idea: c.idea }, text, replyTo: c.email });
       btn.disabled = false; btn.textContent = t('Enviar mi idea');
       if (res.ok) {
